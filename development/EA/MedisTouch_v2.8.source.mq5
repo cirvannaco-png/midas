@@ -536,6 +536,16 @@ bool ReconcileBrokerStateSnapshot()
    g_lastLedgerReconcileAttempt=TimeCurrent();
    if(!g_executionLedger.Ready()) return false;
    bool allOk=true;
+   // Capture broker free margin before importing pending orders. Their
+   // margin is already reflected in this snapshot and must not be counted twice.
+   double startupFreeMargin=AccountInfoDouble(ACCOUNT_MARGIN_FREE);
+   long startupMarginSnapshotEpoch=(long)TimeGMT();
+   if(!MathIsValidNumber(startupFreeMargin) || startupFreeMargin<=0.0 || startupMarginSnapshotEpoch<=0)
+     {
+      g_execAudit.Log("LEDGER_STARTUP_MARGIN_SNAPSHOT_INVALID",
+                      "startup free-margin snapshot unavailable; pending-order reconciliation remains unhealthy");
+      return false;
+     }
    if(!g_executionLedger.RecoverExpired())
      {
       g_execAudit.Log("LEDGER_RECOVERY_API_FAILED","could not request expired execution lease recovery");
@@ -671,7 +681,8 @@ bool ReconcileBrokerStateSnapshot()
          continue;
         }
       if(!g_executionLedger.SyncPendingOrder(orderTicket,symbol,direction,riskR,0.0,
-                                             requiredMargin,accountCurrency,evidence,requestIdOverride))
+                                             requiredMargin,accountCurrency,startupMarginSnapshotEpoch,
+                                             evidence,requestIdOverride))
         {
          g_execAudit.Log("LEDGER_ORDER_SYNC_FAILED",
                          "live broker pending order could not be imported into portfolio risk book",
