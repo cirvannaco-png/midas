@@ -7,7 +7,7 @@
 
 #include "../includes/Execution/TradeStateMachine.mqh"
 #include "../includes/Execution/PositionManagementPolicy.mqh"
-#include "../includes/Recovery/RecoveryEngine.mqh"
+#include "../includes/Recovery/RecoveryStatePolicy.mqh"
 #include "TestHarness.mqh"
 
 int failures=0;
