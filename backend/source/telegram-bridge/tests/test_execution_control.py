@@ -467,6 +467,7 @@ async def test_pending_order_is_adopted_and_only_released_with_terminal_broker_e
                 evidence_ref="mt5-order-snapshot:4567",
                 required_margin=120.0,
                 account_currency="USD",
+                margin_snapshot_epoch=int(datetime.now(timezone.utc).timestamp()),
             )
             assert request_id == "pending:Broker:777:magic-9:4567"
             assert heat == 0.8
