@@ -44,7 +44,7 @@ jobs:
 
       - name: Verify authenticated execution-ledger readiness
         env:
-          BRIDGE_BASE_URL: https://midas-touch2.onrender.com
+          BRIDGE_BASE_URL: ${{ vars.MIDAS_PUBLIC_ORIGIN }}
           BRIDGE_API_KEY: ${{ secrets.BRIDGE_API_KEY }}
         shell: bash
         run: |
