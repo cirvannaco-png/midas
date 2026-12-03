@@ -2,6 +2,7 @@ import ipaddress
 import os
 import re
 import secrets
+from urllib.parse import urlsplit
 
 from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -21,6 +22,8 @@ class Settings(BaseSettings):
     GROUP_CHAT_ID: str = ""
     SECRET_KEY: str
     BRIDGE_API_KEY: str | None = None
+    MIDAS_PUBLIC_ORIGIN: str = ""
+    GITHUB_OIDC_AUDIENCE: str = "midas-production-health"
 
     @model_validator(mode="after")
     def _validate_bridge_api_key_alias(self):
@@ -28,6 +31,37 @@ class Settings(BaseSettings):
         if self.BRIDGE_API_KEY and not secrets.compare_digest(self.SECRET_KEY, self.BRIDGE_API_KEY):
             raise ValueError("BRIDGE_API_KEY and SECRET_KEY must be identical when both are configured")
         return self
+
+    @model_validator(mode="after")
+    def _validate_production_origin(self):
+        if not _is_production_runtime():
+            return self
+        if not self.MIDAS_PUBLIC_ORIGIN.strip():
+            raise ValueError("MIDAS_PUBLIC_ORIGIN is required in production; do not infer or reuse another Midas service URL")
+        canonical = _validate_https_origin(self.MIDAS_PUBLIC_ORIGIN, "MIDAS_PUBLIC_ORIGIN")
+        if self.RENDER_EXTERNAL_URL.strip():
+            render_origin = _validate_https_origin(self.RENDER_EXTERNAL_URL, "RENDER_EXTERNAL_URL")
+            if render_origin != canonical:
+                raise ValueError("MIDAS_PUBLIC_ORIGIN must exactly match this Render service's RENDER_EXTERNAL_URL")
+        if self.GITHUB_OIDC_AUDIENCE != "midas-production-health":
+            raise ValueError("GITHUB_OIDC_AUDIENCE must remain the Midas-specific production-health audience")
+        for extra_origin in self.allowed_origins_list:
+            _validate_https_origin(extra_origin, "ALLOWED_ORIGINS")
+        return self
+
+    @property
+    def is_production(self) -> bool:
+        return _is_production_runtime()
+
+    @property
+    def public_origin(self) -> str:
+        return _validate_https_origin(self.MIDAS_PUBLIC_ORIGIN, "MIDAS_PUBLIC_ORIGIN") if self.MIDAS_PUBLIC_ORIGIN else ""
+
+    @property
+    def trusted_hosts(self) -> list[str]:
+        if not self.is_production:
+            return ["*"]
+        return [urlsplit(self.public_origin).hostname]
 
     @property
     def bridge_api_key(self) -> str:
@@ -85,9 +119,15 @@ class Settings(BaseSettings):
 
     @property
     def allowed_origins_list(self) -> list[str]:
-        if not self.ALLOWED_ORIGINS.strip():
-            return []
-        return [o.strip() for o in self.ALLOWED_ORIGINS.split(",") if o.strip()]
+        origins = [o.strip() for o in self.ALLOWED_ORIGINS.split(",") if o.strip()]
+        if self.MIDAS_PUBLIC_ORIGIN.strip():
+            origins.insert(0, self.MIDAS_PUBLIC_ORIGIN.strip())
+        normalized: list[str] = []
+        for origin in origins:
+            value = _validate_https_origin(origin, "ALLOWED_ORIGINS")
+            if value not in normalized:
+                normalized.append(value)
+        return normalized
 
     WEBHOOK_SECRET_TOKEN: str
 
@@ -133,6 +173,29 @@ class Settings(BaseSettings):
                 ids.append(cid)
         return ids
 
+
+
+def _validate_https_origin(value: str, field_name: str) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"{field_name} must be an explicit HTTPS origin")
+    try:
+        parsed = urlsplit(value.strip())
+        port = parsed.port
+    except ValueError as exc:
+        raise ValueError(f"{field_name} is malformed") from exc
+    if (
+        parsed.scheme != "https"
+        or not parsed.hostname
+        or parsed.username is not None
+        or parsed.password is not None
+        or parsed.path not in {"", "/"}
+        or parsed.query
+        or parsed.fragment
+        or port not in {None, 443}
+        or "*" in parsed.hostname
+    ):
+        raise ValueError(f"{field_name} must be a bare HTTPS origin with no path, query, credentials, wildcard or non-443 port")
+    return f"https://{parsed.hostname.lower()}"
 
 
 def _is_production_runtime() -> bool:
