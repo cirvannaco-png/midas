@@ -19,6 +19,7 @@ private:
    string            m_outcomeFilename;
    string            m_smcFilename;
    string            m_earlyResponseFilename;
+   string            m_earlyResponseRunId;
    bool              m_earlyResponseHeaderWritten;
    bool              m_smcHeaderWritten;
    bool              m_headerWritten;
@@ -44,7 +45,7 @@ private:
 
 public:
                      CSignalLogger();
-   void              Init(string symbol, int gmtOffsetOverrideHours = 999);
+   void              Init(string symbol, int gmtOffsetOverrideHours = 999,string testerRunId="");
    bool              LogSetup(TradeSetup &setup, string symbol, ENUM_TIMEFRAMES entryTF, string trendLabel);
    bool              LogSMCStructure(TradeSetup &setup, string symbol, ENUM_TIMEFRAMES entryTF);
    bool              LogOutcome(PendingSetup &p, string symbol, ENUM_TIMEFRAMES entryTF, string outcome,
@@ -55,7 +56,7 @@ public:
 //+------------------------------------------------------------------+
 CSignalLogger::CSignalLogger() : m_headerWritten(false), m_outcomeHeaderWritten(false), m_smcHeaderWritten(false), m_earlyResponseHeaderWritten(false), m_gmtOffsetOverrideHours(999) {}
 //+------------------------------------------------------------------+
-void CSignalLogger::Init(string symbol, int gmtOffsetOverrideHours)
+void CSignalLogger::Init(string symbol, int gmtOffsetOverrideHours,string testerRunId)
   {
    m_filename = "MedisTouch_Signals_" + symbol + ".csv";
     m_smcFilename = "MedisTouch_SMC_Structures_" + symbol + ".csv";
@@ -63,7 +64,9 @@ void CSignalLogger::Init(string symbol, int gmtOffsetOverrideHours)
    // Version the outcome stream because the new OutcomeEpoch column is required by the
    // chronological evidence builder. Never append new-schema rows to a legacy header.
    m_outcomeFilename = "MedisTouch_Outcomes_v2_" + symbol + ".csv";
-   m_earlyResponseFilename = "MedisTouch_EarlyResponse_v1_" + symbol + ".csv";
+   m_earlyResponseRunId=testerRunId;
+   string runSuffix=(StringLen(m_earlyResponseRunId)>0?"_"+m_earlyResponseRunId:"");
+   m_earlyResponseFilename = "MedisTouch_EarlyResponse_v1_" + symbol + runSuffix + ".csv";
    m_earlyResponseHeaderWritten = FileIsExist(m_earlyResponseFilename);
    m_headerWritten = FileIsExist(m_filename);
    m_outcomeHeaderWritten = FileIsExist(m_outcomeFilename);
@@ -495,7 +498,7 @@ bool CSignalLogger::LogEarlyResponse(PendingSetup &p,string symbol,ENUM_TIMEFRAM
      }
    if(!m_earlyResponseHeaderWritten)
      {
-      FileWrite(handle,"SignalID","DecisionID","PositionIdentifier","Symbol","EntryTF","Direction","Outcome",
+      FileWrite(handle,"SignalID","RunID","DecisionID","PositionIdentifier","Symbol","EntryTF","Direction","Outcome",
                 "Strategy","Regime","Session","VolatilityRegime","SignalATR","EntryPrice","FillTime","BarsToFill",
                 "BarsSinceFill","Response2Recorded","Response2State","Response2SignedATR","Response2MFEATR","Response2MAEATR",
                 "Response4Recorded","Response4State","Response4SignedATR","Response4MFEATR","Response4MAEATR",
@@ -507,7 +510,7 @@ bool CSignalLogger::LogEarlyResponse(PendingSetup &p,string symbol,ENUM_TIMEFRAM
    string signalId=StringFormat("%s_%s_%d",symbol,direction,(long)p.setup.creation_time);
    string atrText=(p.setup.reasons.atr_value>0.0?DoubleToString(p.setup.reasons.atr_value,8):"");
    string entryText=(p.entryFillPrice>0.0?DoubleToString(p.entryFillPrice,_Digits):"");
-   FileWrite(handle,signalId,(long)p.decisionId,(long)p.positionIdentifier,symbol,EnumToString(entryTF),direction,outcome,
+   FileWrite(handle,signalId,m_earlyResponseRunId,(long)p.decisionId,(long)p.positionIdentifier,symbol,EnumToString(entryTF),direction,outcome,
              SelectedStrategyLabel(p.setup.reasons.selected_strategy),RegimeLabel(p.setup.reasons.regime),
              EnumToString(p.setup.reasons.session),VolRegimeLabel(p.setup.reasons.vol_regime),atrText,entryText,
              p.filled?TimeToString(p.fillTime,TIME_DATE|TIME_SECONDS):"",p.barsToFill,p.barsHeld,
