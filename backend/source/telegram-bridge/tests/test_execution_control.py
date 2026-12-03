@@ -1056,22 +1056,22 @@ async def test_margin_admission_rejects_currency_mismatch_and_missing_margin_on_
 async def test_pending_order_margin_is_not_double_counted_after_fresh_broker_snapshot():
     engine, factory = await make_session_factory()
     try:
+        snapshot_epoch = int(datetime.now(timezone.utc).timestamp())
         async with factory() as session:
             request_id, _, _ = await sync_pending_order(
                 session, portfolio_key="pending-account", request_id="pending-margin-1",
                 broker_order_id="broker-pending-1", symbol="EURUSD", direction="BUY",
                 risk_r=0.5, volatility=0.2, factors={}, evidence_ref="mt5-order-snapshot:1",
                 required_margin=300.0, account_currency="USD",
+                margin_snapshot_epoch=snapshot_epoch,
             )
-            row = await session.scalar(select(ExecutionLedger).where(ExecutionLedger.request_id == request_id))
-            row.result_json = {**(row.result_json or {}), "last_transition_at": (datetime.now(timezone.utc)-timedelta(seconds=3)).isoformat()}
             await session.commit()
         async with factory() as session:
             assert await reserve_execution(
                 session, request_id="after-pending-snapshot", signal_id="pending-s2", symbol="GBPUSD",
                 direction="SELL", risk_r=0.5, volatility=0.2, factors={}, portfolio_key="pending-account",
-                free_margin=1000.0, required_margin=500.0,
-                margin_snapshot_epoch=int(datetime.now(timezone.utc).timestamp()), account_currency="USD",
+                free_margin=1000.0, required_margin=550.0,
+                margin_snapshot_epoch=snapshot_epoch, account_currency="USD",
             )
             await session.commit()
     finally:
