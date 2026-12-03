@@ -1079,6 +1079,78 @@ async def test_pending_order_margin_is_not_double_counted_after_fresh_broker_sna
         await engine.dispose()
 
 
+
+
+@pytest.mark.asyncio
+async def test_pending_order_created_after_snapshot_stays_in_margin_budget():
+    engine, factory = await make_session_factory()
+    try:
+        snapshot_epoch = int(datetime.now(timezone.utc).timestamp()) - 2
+        async with factory() as session:
+            assert await reserve_execution(
+                session,
+                request_id="pending-after-snapshot-1",
+                signal_id="pending-after-snapshot-s1",
+                symbol="EURUSD",
+                direction="BUY",
+                risk_r=0.2,
+                volatility=0.1,
+                factors={},
+                portfolio_key="pending-after-snapshot",
+                free_margin=1000.0,
+                required_margin=200.0,
+                margin_snapshot_epoch=snapshot_epoch,
+                account_currency="USD",
+            )
+            await session.commit()
+        async with factory() as session:
+            assert await transition_execution(session, request_id="pending-after-snapshot-1", state="CHECKED")
+            assert await transition_execution(
+                session,
+                request_id="pending-after-snapshot-1",
+                state="SENT",
+                result={"broker_order_id": "broker-pending-after-snapshot"},
+            )
+            await session.commit()
+        async with factory() as session:
+            await sync_pending_order(
+                session,
+                portfolio_key="pending-after-snapshot",
+                request_id="pending-after-snapshot-1",
+                broker_order_id="broker-pending-after-snapshot",
+                symbol="EURUSD",
+                direction="BUY",
+                risk_r=0.2,
+                volatility=0.1,
+                factors={},
+                evidence_ref="mt5-order-observed-after-snapshot",
+                required_margin=200.0,
+                account_currency="USD",
+                margin_snapshot_epoch=snapshot_epoch,
+            )
+            await session.commit()
+        async with factory() as session:
+            accepted = await reserve_execution(
+                session,
+                request_id="pending-after-snapshot-2",
+                signal_id="pending-after-snapshot-s2",
+                symbol="GBPUSD",
+                direction="SELL",
+                risk_r=0.2,
+                volatility=0.1,
+                factors={},
+                portfolio_key="pending-after-snapshot",
+                free_margin=1000.0,
+                required_margin=650.0,
+                margin_snapshot_epoch=snapshot_epoch,
+                account_currency="USD",
+            )
+            assert not accepted, "the post-snapshot pending order must remain reserved until a newer broker snapshot"
+            await session.rollback()
+    finally:
+        await engine.dispose()
+
+
 @pytest.mark.asyncio
 async def test_fill_after_snapshot_remains_in_margin_budget_until_next_snapshot():
     engine, factory = await make_session_factory()
