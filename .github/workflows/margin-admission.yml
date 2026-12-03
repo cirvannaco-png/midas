@@ -53,6 +53,13 @@ jobs:
           python-version: "3.12"
       - name: Install bridge test dependencies
         run: python -m pip install -r backend/source/telegram-bridge/requirements.txt pytest pytest-asyncio
+      - name: Validate full Alembic migration chain on ephemeral PostgreSQL
+        env:
+          DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/midas_test
+          PYTHONPATH: ../..:.
+        run: |
+          cd backend/source/telegram-bridge
+          python -m alembic upgrade head
       - name: Run bridge execution and PostgreSQL margin admission tests
         run: |
           python -m pytest backend/source/telegram-bridge/tests/test_execution_control.py backend/source/telegram-bridge/tests/test_execution_margin_postgres.py -q
