@@ -255,6 +255,7 @@ class PendingOrderSyncRequest(BaseModel):
     factors: dict[str, float] = Field(default_factory=dict)
     required_margin: float = Field(gt=0, strict=True)
     account_currency: str = Field(min_length=3, max_length=8, pattern=r"^[A-Za-z]{3,8}$")
+    margin_snapshot_epoch: int = Field(gt=0, strict=True)
     evidence_ref: str = Field(min_length=1, max_length=256)
 
 
@@ -441,6 +442,7 @@ async def sync_live_pending_order(
             evidence_ref=body.evidence_ref,
             required_margin=body.required_margin,
             account_currency=body.account_currency,
+            margin_snapshot_epoch=body.margin_snapshot_epoch,
         )
         await session.commit()
     except ValueError as exc:
