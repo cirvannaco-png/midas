@@ -680,7 +680,7 @@ public:
             if(bar.low<p.mfePrice) p.mfePrice=bar.low;
             if(bar.high>p.maePrice) p.maePrice=bar.high;
            }
-         if(p.excursionHistoryComplete && p.setup.reasons.atr_value>0.0 &&
+         if(p.excursionHistoryComplete && p.positionIdentifier>0 && p.setup.reasons.atr_value>0.0 &&
             MathIsValidNumber(p.setup.reasons.atr_value))
            {
             double entryATR=p.setup.reasons.atr_value;
