@@ -64,6 +64,19 @@ def _normalize_account_currency(value: str) -> str:
     return normalized
 
 
+def _validate_margin_snapshot_epoch(margin_snapshot_epoch: int, *, now: datetime) -> datetime:
+    if isinstance(margin_snapshot_epoch, bool) or not isinstance(margin_snapshot_epoch, int) or margin_snapshot_epoch <= 0:
+        raise ValueError("margin_snapshot_epoch must be a positive UTC Unix timestamp")
+    try:
+        snapshot_at = datetime.fromtimestamp(margin_snapshot_epoch, tz=timezone.utc)
+    except (OverflowError, OSError, ValueError) as exc:
+        raise ValueError("margin_snapshot_epoch is invalid") from exc
+    age = (now - snapshot_at).total_seconds()
+    if age > MAX_MARGIN_SNAPSHOT_AGE_SECONDS or age < -MAX_MARGIN_SNAPSHOT_FUTURE_SECONDS:
+        raise ValueError("margin snapshot is stale or from the future")
+    return snapshot_at
+
+
 def _validate_margin_snapshot(
     *, free_margin: float, required_margin: float, margin_snapshot_epoch: int,
     account_currency: str, now: datetime,
@@ -72,17 +85,8 @@ def _validate_margin_snapshot(
         raise ValueError("free_margin must be finite and greater than zero")
     if isinstance(required_margin, bool) or not isinstance(required_margin, (int, float)) or not math.isfinite(required_margin) or required_margin <= 0:
         raise ValueError("required_margin must be finite and greater than zero")
-    if isinstance(margin_snapshot_epoch, bool) or not isinstance(margin_snapshot_epoch, int) or margin_snapshot_epoch <= 0:
-        raise ValueError("margin_snapshot_epoch must be a positive UTC Unix timestamp")
     currency = _normalize_account_currency(account_currency)
-    try:
-        snapshot_at = datetime.fromtimestamp(margin_snapshot_epoch, tz=timezone.utc)
-    except (OverflowError, OSError, ValueError) as exc:
-        raise ValueError("margin_snapshot_epoch is invalid") from exc
-    age = (now - snapshot_at).total_seconds()
-    if age > MAX_MARGIN_SNAPSHOT_AGE_SECONDS or age < -MAX_MARGIN_SNAPSHOT_FUTURE_SECONDS:
-        raise ValueError("margin snapshot is stale or from the future")
-    return snapshot_at, currency
+    return _validate_margin_snapshot_epoch(margin_snapshot_epoch, now=now), currency
 
 
 def _event_time(row: ExecutionLedger) -> datetime | None:
@@ -245,7 +249,7 @@ async def reserve_execution(
                 "margin_snapshot_epoch": margin_snapshot_epoch,
                 "account_currency": currency,
             },
-            result_json={"last_transition_at": now.isoformat()},
+            result_json={"last_transition_at": snapshot_at.isoformat()},
             created_at=now,
             lease_until=lease_until,
         )
@@ -783,8 +787,9 @@ async def sync_pending_order(
     evidence_ref: str,
     required_margin: float,
     account_currency: str,
+    margin_snapshot_epoch: int,
 ) -> tuple[str, float, bool]:
-    """Import a live pending order with margin evidence into the account risk book."""
+    """Import a live pending order against the broker margin snapshot that already reflects it."""
     if not broker_order_id or not evidence_ref:
         raise ValueError("broker_order_id and evidence_ref are required")
     _validate_risk(risk_r, volatility, factors)
@@ -792,16 +797,19 @@ async def sync_pending_order(
         raise ValueError("required_margin must be finite and greater than zero")
     currency = _normalize_account_currency(account_currency)
     await _portfolio_lock(session, portfolio_key)
+    now = datetime.now(timezone.utc)
+    snapshot_at = _validate_margin_snapshot_epoch(margin_snapshot_epoch, now=now)
     row = await _lookup_broker_record(
         session, portfolio_key=portfolio_key, broker_order_id=broker_order_id
     )
+    previous_transition = _event_time(row) if row is not None else None
+    reflected_at = max(snapshot_at, previous_transition) if previous_transition is not None else snapshot_at
     if row is None:
         row = await session.scalar(
             select(ExecutionLedger)
             .where(ExecutionLedger.request_id == request_id)
             .with_for_update()
         )
-    now = datetime.now(timezone.utc)
     if row is None:
         row = ExecutionLedger(
             request_id=request_id,
@@ -843,7 +851,10 @@ async def sync_pending_order(
     merged = dict(row.result_json or {})
     merged.update(
         {
-            "last_transition_at": now.isoformat(),
+            # Use the broker snapshot time for margin reflection, while
+            # preserving a later send/ack event if this order was created
+            # after the supplied snapshot.
+            "last_transition_at": reflected_at.isoformat(),
             "broker_acknowledged": True,
             "broker_order_id": broker_order_id,
             "evidence_ref": evidence_ref,
