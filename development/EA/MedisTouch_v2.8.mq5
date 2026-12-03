@@ -1,7 +1,7 @@
 // MedisTouch v2.8 self-contained single-file production build
 // Package version: 1.0.0-rc.1
 // Upstream baseline: cirvannaco-png/Midas-touch2-@3622ed5a434c36f0c05ab9c9863d17b6fd743e9a
-// Staged EA source snapshot: cirvannaco-png/midas@c40ee5da4fc0ec449dfd741c074dd078ebcb4799
+// Staged EA source snapshot: cirvannaco-png/midas@8c2b096c0b14b813928a0879a9968395c8ebd570
 // Modular source is preserved in MedisTouch_v2.8.source.mq5 and includes/.
 // Regenerate with: python scripts/build_single_file.py
 // Upload this one file to MQL5/Experts/; do not hand-edit it.
@@ -13044,19 +13044,19 @@ public:
 
    bool SyncPendingOrder(const ulong orderTicket,const string symbol,const string direction,
                          const double riskR,const double volatility,const double requiredMargin,
-                         const string accountCurrency,const string evidenceRef,
-                         const string requestIdOverride="")
+                         const string accountCurrency,const long marginSnapshotEpoch,
+                         const string evidenceRef,const string requestIdOverride="")
      {
       if(!m_ready || orderTicket==0 || riskR<=0.0 || !MathIsValidNumber(riskR) ||
          requiredMargin<=0.0 || !MathIsValidNumber(requiredMargin) ||
-         StringLen(accountCurrency)<3 || StringLen(accountCurrency)>8) return false;
+         StringLen(accountCurrency)<3 || StringLen(accountCurrency)>8 || marginSnapshotEpoch<=0) return false;
       string requestId=requestIdOverride;
       if(StringLen(requestId)==0) requestId=RequestIdForPendingOrder(orderTicket);
       string payload=StringFormat(
-         "{\"portfolio_key\":\"%s\",\"request_id\":\"%s\",\"broker_order_id\":\"%I64u\",\"symbol\":\"%s\",\"direction\":\"%s\",\"risk_r\":%.8f,\"volatility\":%.8f,\"required_margin\":%.8f,\"account_currency\":\"%s\",\"factors\":{},\"evidence_ref\":\"%s\"}",
+         "{\"portfolio_key\":\"%s\",\"request_id\":\"%s\",\"broker_order_id\":\"%I64u\",\"symbol\":\"%s\",\"direction\":\"%s\",\"risk_r\":%.8f,\"volatility\":%.8f,\"required_margin\":%.8f,\"account_currency\":\"%s\",\"margin_snapshot_epoch\":%I64d,\"factors\":{},\"evidence_ref\":\"%s\"}",
          JsonSafe(m_portfolioKey),JsonSafe(requestId),orderTicket,
          JsonSafe(symbol),JsonSafe(direction),riskR,MathMax(0.0,volatility),
-         requiredMargin,JsonSafe(accountCurrency),JsonSafe(evidenceRef));
+         requiredMargin,JsonSafe(accountCurrency),marginSnapshotEpoch,JsonSafe(evidenceRef));
       return PostJson("/execution-ledger/sync-pending-order",payload);
      }
 
@@ -16095,6 +16095,16 @@ bool ReconcileBrokerStateSnapshot()
    g_lastLedgerReconcileAttempt=TimeCurrent();
    if(!g_executionLedger.Ready()) return false;
    bool allOk=true;
+   // Capture broker free margin before importing pending orders. Their
+   // margin is already reflected in this snapshot and must not be counted twice.
+   double startupFreeMargin=AccountInfoDouble(ACCOUNT_MARGIN_FREE);
+   long startupMarginSnapshotEpoch=(long)TimeGMT();
+   if(!MathIsValidNumber(startupFreeMargin) || startupFreeMargin<=0.0 || startupMarginSnapshotEpoch<=0)
+     {
+      g_execAudit.Log("LEDGER_STARTUP_MARGIN_SNAPSHOT_INVALID",
+                      "startup free-margin snapshot unavailable; pending-order reconciliation remains unhealthy");
+      return false;
+     }
    if(!g_executionLedger.RecoverExpired())
      {
       g_execAudit.Log("LEDGER_RECOVERY_API_FAILED","could not request expired execution lease recovery");
@@ -16230,7 +16240,8 @@ bool ReconcileBrokerStateSnapshot()
          continue;
         }
       if(!g_executionLedger.SyncPendingOrder(orderTicket,symbol,direction,riskR,0.0,
-                                             requiredMargin,accountCurrency,evidence,requestIdOverride))
+                                             requiredMargin,accountCurrency,startupMarginSnapshotEpoch,
+                                             evidence,requestIdOverride))
         {
          g_execAudit.Log("LEDGER_ORDER_SYNC_FAILED",
                          "live broker pending order could not be imported into portfolio risk book",
