@@ -245,19 +245,19 @@ public:
 
    bool SyncPendingOrder(const ulong orderTicket,const string symbol,const string direction,
                          const double riskR,const double volatility,const double requiredMargin,
-                         const string accountCurrency,const string evidenceRef,
-                         const string requestIdOverride="")
+                         const string accountCurrency,const long marginSnapshotEpoch,
+                         const string evidenceRef,const string requestIdOverride="")
      {
       if(!m_ready || orderTicket==0 || riskR<=0.0 || !MathIsValidNumber(riskR) ||
          requiredMargin<=0.0 || !MathIsValidNumber(requiredMargin) ||
-         StringLen(accountCurrency)<3 || StringLen(accountCurrency)>8) return false;
+         StringLen(accountCurrency)<3 || StringLen(accountCurrency)>8 || marginSnapshotEpoch<=0) return false;
       string requestId=requestIdOverride;
       if(StringLen(requestId)==0) requestId=RequestIdForPendingOrder(orderTicket);
       string payload=StringFormat(
-         "{\"portfolio_key\":\"%s\",\"request_id\":\"%s\",\"broker_order_id\":\"%I64u\",\"symbol\":\"%s\",\"direction\":\"%s\",\"risk_r\":%.8f,\"volatility\":%.8f,\"required_margin\":%.8f,\"account_currency\":\"%s\",\"factors\":{},\"evidence_ref\":\"%s\"}",
+         "{\"portfolio_key\":\"%s\",\"request_id\":\"%s\",\"broker_order_id\":\"%I64u\",\"symbol\":\"%s\",\"direction\":\"%s\",\"risk_r\":%.8f,\"volatility\":%.8f,\"required_margin\":%.8f,\"account_currency\":\"%s\",\"margin_snapshot_epoch\":%I64d,\"factors\":{},\"evidence_ref\":\"%s\"}",
          JsonSafe(m_portfolioKey),JsonSafe(requestId),orderTicket,
          JsonSafe(symbol),JsonSafe(direction),riskR,MathMax(0.0,volatility),
-         requiredMargin,JsonSafe(accountCurrency),JsonSafe(evidenceRef));
+         requiredMargin,JsonSafe(accountCurrency),marginSnapshotEpoch,JsonSafe(evidenceRef));
       return PostJson("/execution-ledger/sync-pending-order",payload);
      }
 
