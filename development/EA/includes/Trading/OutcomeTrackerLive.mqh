@@ -8,7 +8,6 @@
 #include "../Core/PipCalculator.mqh"
 #include "CalibrationEngine.mqh"
 #include "../Signals/SignalPublisher.mqh"
-#include "../Execution/PositionManagementPolicy.mqh"
 #include "EnvironmentStrategyMemory.mqh"
 class COutcomeTrackerLive;
 COutcomeTrackerLive* g_activeOutcomeTracker=NULL;
