@@ -3,12 +3,14 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.responses import JSONResponse, Response
 
 from app.api.backtest_evidence import router as backtest_evidence_router
 from app.api.config_sync import router as config_sync_router
 from app.api.execution_ledger import router as execution_ledger_router
 from app.api.research_compat import router as research_compat_router
+from app.api.production_ops import router as production_ops_router
 from app.bot import init_bot, shutdown_bot
 from app.config import APP_VERSION, settings
 from app.logger import logger
@@ -121,8 +123,24 @@ def create_app() -> FastAPI:
             allow_origins=allowed_origins,
             allow_credentials=True,
             allow_methods=["POST", "GET"],
-            allow_headers=["X-API-Key", "Content-Type"],
+            allow_headers=["X-API-Key", "Authorization", "Content-Type"],
         )
+
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=settings.trusted_hosts)
+
+    @app.middleware("http")
+    async def origin_and_security_headers(request, call_next):
+        origin = request.headers.get("origin")
+        if settings.is_production and origin and origin not in settings.allowed_origins_list:
+            return JSONResponse(status_code=403, content={"detail": "Untrusted request origin"})
+        response = await call_next(request)
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        response.headers["Cache-Control"] = "no-store" if request.url.path.startswith("/ops/") else response.headers.get("Cache-Control", "no-cache")
+        if settings.is_production:
+            response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+        return response
 
     app.add_middleware(MaxBodySizeMiddleware, max_size=settings.MAX_REQUEST_BODY_SIZE)
 
@@ -137,6 +155,7 @@ def create_app() -> FastAPI:
     app.include_router(execution_ledger_router)
     app.include_router(research_compat_router)
     app.include_router(backtest_evidence_router)
+    app.include_router(production_ops_router)
     app.include_router(router)
 
     return app
