@@ -43,12 +43,12 @@ StrategyTune fills use recorded bid/ask quotes, so ordinary spread is represente
 
 ### Full exit on failed response at bar two
 
-| Period | Management | Closed records | Wins / losses | Win rate | Net P&L | PF proxy | Max drawdown |
+| Period | Management | Closed records | Wins / losses | Win rate | Net P&L | Max drawdown |
 |---|---|---:|---:|---:|---:|---:|---:|
-| 2025 | Baseline | 150 | 48 / 102 | 32.0% | −$140.53 | 0.686 | $213.27 |
-| 2025 | Early exit | 150 | 41 / 109 | 27.3% | −$70.04 | 0.762 | $139.18 |
-| 2026 Jan–Nov | Baseline | 107 | 44 / 63 | 41.1% | +$20.65 | 1.067 | $52.23 |
-| 2026 Jan–Nov | Early exit | 109 | 40 / 69 | 36.7% | +$51.12 | 1.226 | $40.60 |
+| 2025 | Baseline | 150 | 48 / 102 | 32.0% | −$140.53 | $213.27 |
+| 2025 | Early exit | 150 | 41 / 109 | 27.3% | −$70.04 | $139.18 |
+| 2026 Jan–Nov | Baseline | 107 | 44 / 63 | 41.1% | +$20.65 | $52.23 |
+| 2026 Jan–Nov | Early exit | 109 | 40 / 69 | 36.7% | +$51.12 | $40.60 |
 
 Early exit reduced the 2025 loss by about half and reduced drawdown, but did not make the strategy profitable. In 2026 it improved gross P&L and drawdown, while lowering win rate. The effect is therefore regime-sensitive: it reduces exposure to some failures but also exits trades that would otherwise have remained open.
 
@@ -67,10 +67,10 @@ Early exit reduced the 2025 loss by about half and reduced drawdown, but did not
 
 | Period | Management | Closed records | Wins / losses | Win rate | Net P&L | PF proxy | Max drawdown |
 |---|---|---:|---:|---:|---:|---:|---:|
-| 2025 | Baseline | 387 | 165 / 222 | 42.6% | +$256.35 | 1.190 | $79.54 |
-| 2025 | Early exit | 388 | 135 / 252 | 34.8% | +$111.03 | 1.111 | $70.98 |
-| 2026 Jan–Nov | Baseline | 358 | 128 / 230 | 35.8% | −$137.20 | 0.880 | $169.61 |
-| 2026 Jan–Nov | Early exit | 364 | 119 / 245 | 32.7% | −$53.64 | 0.941 | $107.69 |
+| 2025 | Baseline | 387 | 165 / 222 | 42.6% | +$256.35 | $79.54 |
+| 2025 | Early exit | 388 | 135 / 252 | 34.8% | +$111.03 | $70.98 |
+| 2026 Jan–Nov | Baseline | 358 | 128 / 230 | 35.8% | −$137.20 | $169.61 |
+| 2026 Jan–Nov | Early exit | 364 | 119 / 245 | 32.7% | −$53.64 | $107.69 |
 
 The overlay materially reduced drawdown and the 2026 loss, but it gave up more than half of the baseline's 2025 profit. It did not turn the 2026 Gold engine profitable. As with EURUSD, the lower drawdown comes with a lower win rate and earlier exit from some eventual winners.
 
