@@ -31,6 +31,7 @@ def valid_claims(jti="github-run-123"):
         "event_name": "workflow_dispatch",
         "workflow_ref": EXPECTED_WORKFLOW_REF,
         "jti": jti,
+        "iat": now,
         "exp": now + 300,
     }
 
