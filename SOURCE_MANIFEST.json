@@ -485,7 +485,7 @@
   "current_source_snapshot": {
     "repository": "cirvannaco-png/midas",
     "branch": "feat/broker-agnostic-tick-adaptation",
-    "commit": "0f56b48e871ec86685b65a251083959729738cd8",
+    "commit": "1429f6ca524e509b5473042b2833fdfcd83b15da",
     "root": "development/EA",
     "file_count": 102,
     "files": [
@@ -536,8 +536,8 @@
       },
       {
         "path": "development/EA/includes/Core/Config.mqh",
-        "git_blob_sha": "be8a8c7d359c5adda0e9da7d8d79f88a8401f30b",
-        "size_bytes": 10730
+        "git_blob_sha": "e13d94a08fabbf905591e63bf5852bace46285b8",
+        "size_bytes": 11177
       },
       {
         "path": "development/EA/includes/Core/NewsFilter.mqh",
@@ -636,8 +636,8 @@
       },
       {
         "path": "development/EA/includes/Execution/PositionManagementPolicy.mqh",
-        "git_blob_sha": "75a88d63fcdc38bd2c1773c00a82c977ae04fb65",
-        "size_bytes": 1666
+        "git_blob_sha": "02e27f4af3358bc4d9aa596330d5b529a80d2f01",
+        "size_bytes": 1139
       },
       {
         "path": "development/EA/includes/Execution/PositionManager.mqh",
@@ -891,8 +891,8 @@
       },
       {
         "path": "development/EA/includes/Trading/OutcomeTrackerLive.mqh",
-        "git_blob_sha": "8409868c3bf040ad30aeb74613c3d18e0859b335",
-        "size_bytes": 38436
+        "git_blob_sha": "9a4109d98a89152c8716441b85338f4faa29967b",
+        "size_bytes": 38383
       },
       {
         "path": "development/EA/includes/Trading/RiskEngine.mqh",
