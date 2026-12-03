@@ -485,20 +485,10 @@
   "current_source_snapshot": {
     "repository": "cirvannaco-png/midas",
     "branch": "build/margin-aware-admission-20261203",
-    "commit": "d6e75d461d6a852f7214507dee7a3330c85349b4",
+    "commit": "2404c08b8a797e641b303cd3fadbf85ece5a2b02",
     "root": "development/EA",
-    "file_count": 102,
+    "file_count": 103,
     "files": [
-      {
-        "path": "development/EA/MedisTouch_Indicator_v2.8.mq5",
-        "git_blob_sha": "27eb4b95df3d8e58ab86300e02ab386da2836af1",
-        "size_bytes": 15553
-      },
-      {
-        "path": "development/EA/MedisTouch_v2.8.source.mq5",
-        "git_blob_sha": "6c0a5ca4d1d9f3fe5f51da73f9b0a862962e1d85",
-        "size_bytes": 117516
-      },
       {
         "path": "development/EA/includes/Analysis/Scoring.mqh",
         "git_blob_sha": "e7bb9d660e1ff969d8aea661416425172ba88d28",
@@ -726,8 +716,8 @@
       },
       {
         "path": "development/EA/includes/Recovery/RecoveryEngine.mqh",
-        "git_blob_sha": "545932f1da454120d531b6a84988cd8acd53fa24",
-        "size_bytes": 7410
+        "git_blob_sha": "dba9271910246c18625a094602f7ab908d34e79c",
+        "size_bytes": 8116
       },
       {
         "path": "development/EA/includes/Regime/RegimeDetector.mqh",
@@ -765,14 +755,14 @@
         "size_bytes": 8538
       },
       {
-        "path": "development/EA/includes/SmartMoney/FVG.mqh",
-        "git_blob_sha": "7bc8caeaa1ba42697c4c011408d50782bc6d3a5c",
-        "size_bytes": 5668
-      },
-      {
         "path": "development/EA/includes/SmartMoney/FibonacciEngine.mqh",
         "git_blob_sha": "74df9e8c41352e1c43ad99d83e1aa0992b367380",
         "size_bytes": 8793
+      },
+      {
+        "path": "development/EA/includes/SmartMoney/FVG.mqh",
+        "git_blob_sha": "7bc8caeaa1ba42697c4c011408d50782bc6d3a5c",
+        "size_bytes": 5668
       },
       {
         "path": "development/EA/includes/SmartMoney/Inducement.mqh",
@@ -940,6 +930,16 @@
         "size_bytes": 1047
       },
       {
+        "path": "development/EA/MedisTouch_Indicator_v2.8.mq5",
+        "git_blob_sha": "27eb4b95df3d8e58ab86300e02ab386da2836af1",
+        "size_bytes": 15553
+      },
+      {
+        "path": "development/EA/MedisTouch_v2.8.source.mq5",
+        "git_blob_sha": "6c0a5ca4d1d9f3fe5f51da73f9b0a862962e1d85",
+        "size_bytes": 117516
+      },
+      {
         "path": "development/EA/tests/AccountRiskProfilePolicy.mq5",
         "git_blob_sha": "54f0cdb1daee940d45076dc05e910ea49de94fcb",
         "size_bytes": 10291
@@ -968,6 +968,11 @@
         "path": "development/EA/tests/DynamicStopEngine.mq5",
         "git_blob_sha": "5f7934f1d8231643a147c8afdcf8281ba59703e6",
         "size_bytes": 8368
+      },
+      {
+        "path": "development/EA/tests/ExecutionLifecyclePolicy.mq5",
+        "git_blob_sha": "349f0545ae1d70eed02ad689986ccac338c54095",
+        "size_bytes": 5214
       },
       {
         "path": "development/EA/tests/FreshSweepAdditiveRouter.mq5",
