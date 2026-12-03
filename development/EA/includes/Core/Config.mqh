@@ -29,6 +29,7 @@ enum ENUM_KEYLEVEL_SOURCE { LEVEL_NONE, LEVEL_SR, LEVEL_ORDER_BLOCK, LEVEL_VALUE
 enum ENUM_KEYLEVEL_REACTION { REACTION_NONE, REACTION_REJECTION, REACTION_BREAK, REACTION_RETEST, REACTION_FAILED_BREAK, REACTION_ACCEPTANCE, REACTION_ABSORPTION };
 enum ENUM_SELECTED_STRATEGY { STRATEGY_NONE, STRATEGY_SMC, STRATEGY_MOMENTUM_BREAKOUT, STRATEGY_MEAN_REVERSION, STRATEGY_KEY_LEVEL, STRATEGY_FRESH_SWEEP_CONTINUATION, STRATEGY_FRESH_SWEEP_SINGLE_SWING };
 enum ENUM_SWEEP_GRADE { SWEEP_GRADE_NONE, SWEEP_GRADE_C, SWEEP_GRADE_B, SWEEP_GRADE_A };
+enum ENUM_EARLY_RESPONSE_STATE { ERS_UNAVAILABLE=0, ERS_NEUTRAL=1, ERS_STRONG=2, ERS_FAILED=3 };
 
 struct ImpulseLeg { bool valid; datetime start_time; datetime end_time; int start_bar; int end_bar; int displacement_bar; double start_price; double end_price; bool bullish; double strength; };
 struct InducementResult { bool valid; bool impulseFound; bool internalStructureFound; bool sweepFound; bool bosConfirmed; double impulseScore; double structureScore; double sweepScore; double bosScore; double totalScore; ImpulseLeg leg; string reason; ENUM_SWEEP_GRADE sweepGrade; double sweepGradeScore; double bosStrength; int barsSinceSweep; int barsSinceBOS; double timeDecay; double bosClosePrice; int bosBarIndex; int sweepBarIndex; int displacementBarIndex; double sweepPoolPrice; };
@@ -91,7 +92,11 @@ struct TradeSetup {
 double ResolveExecutionEntry(const TradeSetup &setup) { return setup.type==ORDER_TYPE_BUY?setup.entry_top:setup.entry_bottom; }
 
 struct PendingSetup {
-   TradeSetup setup; double entryRef; double riskDist; double mfePrice; double maePrice; bool tp1Hit; bool tp2Hit; int barsElapsed; datetime lastBarTime; bool filled; datetime fillTime; int barsToFill; bool sameBarCollision;
+   TradeSetup setup; double entryRef; double riskDist; double mfePrice; double maePrice; bool tp1Hit; bool tp2Hit; int barsElapsed; int barsHeld; datetime lastBarTime; bool filled; datetime fillTime; int barsToFill; bool sameBarCollision; ulong positionIdentifier;
+   bool response2Recorded; bool response4Recorded; bool earlyResponseTelemetryComplete;
+   ENUM_EARLY_RESPONSE_STATE response2State; ENUM_EARLY_RESPONSE_STATE response4State;
+   double response2SignedATR; double response2MFEATR; double response2MAEATR;
+   double response4SignedATR; double response4MFEATR; double response4MAEATR;
    double sizingEntryPrice; double mgmtRiskDist; double weightedRiskDistLots; double lots; double entryFillPrice; double currentSL; bool beDone; bool partialDone; double remainingLots; double realizedPnL; double totalCommission; double totalSpreadCost; double totalSlippageCost;
    // Signed broker cashflows stay distinct from positive cost magnitudes. Restored
    // snapshots are not history-complete unless their deals are replayed from broker history.
