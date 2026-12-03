@@ -32,6 +32,7 @@ def validate_github_oidc_claims(claims: dict[str, Any]) -> None:
         "repository": EXPECTED_REPOSITORY,
         "repository_id": EXPECTED_REPOSITORY_ID,
         "repository_owner_id": EXPECTED_OWNER_ID,
+        "actor_id": EXPECTED_OWNER_ID,
         "ref": EXPECTED_REF,
         "sub": EXPECTED_SUBJECT,
         "environment": "production",
@@ -45,8 +46,13 @@ def validate_github_oidc_claims(claims: dict[str, Any]) -> None:
     if not isinstance(jti, str) or not JTI_PATTERN.fullmatch(jti):
         raise ValueError("GitHub OIDC jti is missing or malformed")
     exp = claims.get("exp")
+    issued_at = claims.get("iat")
     if isinstance(exp, bool) or not isinstance(exp, (int, float)):
         raise ValueError("GitHub OIDC exp claim is missing or malformed")
+    if isinstance(issued_at, bool) or not isinstance(issued_at, (int, float)):
+        raise ValueError("GitHub OIDC iat claim is missing or malformed")
+    if exp <= issued_at or exp - issued_at > 600:
+        raise ValueError("GitHub OIDC token lifetime is invalid or exceeds ten minutes")
 
 
 async def consume_github_oidc_jti(session: AsyncSession, claims: dict[str, Any]) -> None:
