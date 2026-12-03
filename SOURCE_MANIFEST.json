@@ -485,7 +485,7 @@
   "current_source_snapshot": {
     "repository": "cirvannaco-png/midas",
     "branch": "feat/broker-agnostic-tick-adaptation",
-    "commit": "13292b66bd225b6132180e789e775c224d05ddf4",
+    "commit": "5eacd2479b0f4423374c483f4b271871c88deeb3",
     "root": "development/EA",
     "file_count": 102,
     "files": [
@@ -497,7 +497,7 @@
       {
         "path": "development/EA/MedisTouch_v2.8.source.mq5",
         "git_blob_sha": "6fde6e1cfe16522415537bc07a056ad109ca0ec2",
-        "size_bytes": 115521
+        "size_bytes": 115549
       },
       {
         "path": "development/EA/includes/Analysis/Scoring.mqh",
@@ -562,7 +562,7 @@
       {
         "path": "development/EA/includes/Core/SignalLogger.mqh",
         "git_blob_sha": "f69b980eaeaa1a56eed34bf2334e938d4b2fcccf",
-        "size_bytes": 29755
+        "size_bytes": 29783
       },
       {
         "path": "development/EA/includes/Decision/DecisionEngine.mqh",
