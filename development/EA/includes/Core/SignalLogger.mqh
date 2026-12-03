@@ -496,7 +496,7 @@ bool CSignalLogger::LogEarlyResponse(PendingSetup &p,string symbol,ENUM_TIMEFRAM
    if(!m_earlyResponseHeaderWritten)
      {
       FileWrite(handle,"SignalID","DecisionID","PositionIdentifier","Symbol","EntryTF","Direction","Outcome",
-                "Strategy","Regime","Session","VolatilityRegime","EntryATR","EntryPrice","FillTime",
+                "Strategy","Regime","Session","VolatilityRegime","SignalATR","EntryPrice","FillTime","BarsToFill",
                 "BarsSinceFill","Response2Recorded","Response2State","Response2SignedATR","Response2MFEATR","Response2MAEATR",
                 "Response4Recorded","Response4State","Response4SignedATR","Response4MFEATR","Response4MAEATR",
                 "ResponseTelemetryComplete","ExcursionHistoryComplete","OutcomeEpoch");
@@ -510,7 +510,7 @@ bool CSignalLogger::LogEarlyResponse(PendingSetup &p,string symbol,ENUM_TIMEFRAM
    FileWrite(handle,signalId,(long)p.decisionId,(long)p.positionIdentifier,symbol,EnumToString(entryTF),direction,outcome,
              SelectedStrategyLabel(p.setup.reasons.selected_strategy),RegimeLabel(p.setup.reasons.regime),
              EnumToString(p.setup.reasons.session),VolRegimeLabel(p.setup.reasons.vol_regime),atrText,entryText,
-             p.filled?TimeToString(p.fillTime,TIME_DATE|TIME_SECONDS):"",p.barsHeld,
+             p.filled?TimeToString(p.fillTime,TIME_DATE|TIME_SECONDS):"",p.barsToFill,p.barsHeld,
              p.response2Recorded?"Yes":"No",EnumToString(p.response2State),
              p.response2Recorded?DoubleToString(p.response2SignedATR,6):"",
              p.response2Recorded?DoubleToString(p.response2MFEATR,6):"",
