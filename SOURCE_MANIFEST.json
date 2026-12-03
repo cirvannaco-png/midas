@@ -485,7 +485,7 @@
   "current_source_snapshot": {
     "repository": "cirvannaco-png/midas",
     "branch": "feat/broker-agnostic-tick-adaptation",
-    "commit": "e6420ed63912e9c7543d0d88cced9baab216e145",
+    "commit": "9705140c76b44f7b9bdb8742012e9c6245639f18",
     "root": "development/EA",
     "file_count": 102,
     "files": [
@@ -561,8 +561,8 @@
       },
       {
         "path": "development/EA/includes/Core/SignalLogger.mqh",
-        "git_blob_sha": "22849cd2d74c4dc8fae2b5ca582430e0ca13c443",
-        "size_bytes": 29509
+        "git_blob_sha": "18f3938d9be9db7a269dab670f575fbab562d75f",
+        "size_bytes": 29536
       },
       {
         "path": "development/EA/includes/Decision/DecisionEngine.mqh",
