@@ -485,7 +485,7 @@
   "current_source_snapshot": {
     "repository": "cirvannaco-png/midas",
     "branch": "feat/broker-agnostic-tick-adaptation",
-    "commit": "2e96b2d1c17980b5066f00c1eef640976fc4260d",
+    "commit": "0f56b48e871ec86685b65a251083959729738cd8",
     "root": "development/EA",
     "file_count": 102,
     "files": [
@@ -636,8 +636,8 @@
       },
       {
         "path": "development/EA/includes/Execution/PositionManagementPolicy.mqh",
-        "git_blob_sha": "fb4109ab7a5f19c6b239ddfa9a0835454fce8d99",
-        "size_bytes": 1636
+        "git_blob_sha": "75a88d63fcdc38bd2c1773c00a82c977ae04fb65",
+        "size_bytes": 1666
       },
       {
         "path": "development/EA/includes/Execution/PositionManager.mqh",
