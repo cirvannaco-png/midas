@@ -5,6 +5,7 @@
 #ifndef POSITIONMANAGEMENTPOLICY_MQH
 #define POSITIONMANAGEMENTPOLICY_MQH
 
+#include "../Core/Config.mqh"
 #include "TradeStateMachine.mqh"
 
 // Frozen research classifier. Observational only: it must never submit orders.
