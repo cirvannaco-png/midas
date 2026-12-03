@@ -57,6 +57,11 @@ jobs:
         env:
           DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/midas_test
           PYTHONPATH: ../..:.
+          BOT_TOKEN: 123456:test-token
+          CHAT_ID: "-1000000000"
+          ADMIN_CHAT_ID: "777000777"
+          SECRET_KEY: ci-only-placeholder
+          WEBHOOK_SECRET_TOKEN: ci-only-webhook-token
         run: |
           cd backend/source/telegram-bridge
           python -m alembic upgrade head
