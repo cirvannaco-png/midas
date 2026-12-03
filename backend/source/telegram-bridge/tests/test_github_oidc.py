@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 
 import jwt
 import pytest
+from unittest.mock import AsyncMock
 from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi import HTTPException
 from pydantic import ValidationError
@@ -146,3 +147,23 @@ async def test_signed_github_oidc_token_is_verified_and_replay_blocked(monkeypat
         with pytest.raises(HTTPException) as exc:
             await verify_github_oidc("Bearer " + token, session)
         assert exc.value.status_code == 401
+
+
+def test_production_health_route_requires_oidc(client):
+    response = client.get("/ops/health")
+    assert response.status_code == 401
+
+
+def test_production_health_route_is_read_only_and_oidc_gated(client, monkeypatch):
+    from app.github_oidc import verify_github_oidc
+    from app.main import app
+
+    monkeypatch.setattr("app.api.production_ops.check_db_connection", AsyncMock(return_value=True))
+    app.dependency_overrides[verify_github_oidc] = lambda: valid_claims("route-probe")
+    try:
+        response = client.get("/ops/health")
+    finally:
+        app.dependency_overrides.pop(verify_github_oidc, None)
+    assert response.status_code == 200
+    assert response.json()["status"] == "online"
+    assert response.json()["service"] == "midas"
