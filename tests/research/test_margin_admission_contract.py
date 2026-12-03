@@ -23,6 +23,8 @@ def test_ea_requires_broker_calculated_margin_and_fresh_account_snapshot():
     assert "requiredMargin<=0.0" in ea
     assert "SyncPendingOrder(orderTicket,symbol,direction,riskR,0.0," in ea
     assert "OrderCalcMargin(marginOrderType,symbol,volume,entry,requiredMargin)" in ea
+    assert "startupMarginSnapshotEpoch" in ea
+    assert "margin_snapshot_epoch" in client
 
 
 def test_bridge_enforces_snapshot_freshness_atomic_margin_and_currency():
