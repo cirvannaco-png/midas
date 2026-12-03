@@ -44,7 +44,7 @@ GitLab is an optional source-tree mirror, not the production control plane. The 
 
 In GitHub, create an environment named production under Settings → Environments and restrict deployments to the main branch. Add only this environment secret:
 
-- The canonical non-secret base URL is configured in workflow YAML as `https://midas-touch2.onrender.com`; do not create a `BRIDGE_BASE_URL` secret.
+- Configure the non-secret base URL as the protected production-environment variable `MIDAS_PUBLIC_ORIGIN`; do not create a `BRIDGE_BASE_URL` secret. It must match the deployed Render service origin exactly.
 - BRIDGE_API_KEY: the same secret value as the deployed bridge's SECRET_KEY setting.
 
 These secrets must not be committed or exposed in logs/chat. The scheduled workflow uses the production environment, restricts manual dispatch jobs to main, validates HTTPS, applies bounded network timeouts, avoids automatic POST retries, and validates response JSON. To manually execute a production job, use Actions → Midas Touch Production Maintenance → Run workflow on main and choose the intended task. Manual recalibration immediately calls the production bridge; do not use it as a casual dry run.
@@ -101,7 +101,7 @@ The scheduler is implemented in GitHub Actions on the canonical GitHub main bran
 
 Before calling the production engine autonomously active, confirm:
 
-1. The workflow's configured `https://midas-touch2.onrender.com` URL must match the deployed production service; update the workflow if the service URL changes.
+1. The workflow's `MIDAS_PUBLIC_ORIGIN` value must match the deployed production service origin exactly; never hard-code a legacy service hostname.
 2. `BRIDGE_API_KEY` matches the deployed bridge's `SECRET_KEY`; the workflow never logs this value.
 3. GitHub Actions shows the maintenance workflow enabled on the default branch, with both cron schedules present.
 4. The latest due recalibration run returned status "ok" and a non-empty cycle_id; a no_data response is not a completed persisted cycle.
