@@ -8,6 +8,7 @@
 #include "../Core/PipCalculator.mqh"
 #include "CalibrationEngine.mqh"
 #include "../Signals/SignalPublisher.mqh"
+#include "../Execution/PositionManagementPolicy.mqh"
 #include "EnvironmentStrategyMemory.mqh"
 class COutcomeTrackerLive;
 COutcomeTrackerLive* g_activeOutcomeTracker=NULL;
@@ -156,7 +157,7 @@ private:
       return MathIsValidNumber(rMultiple) ? rMultiple : 0.0;
      }
    string EnvironmentJson(const PendingSetup &p) const{SetupReasons r=p.setup.reasons;string structure=EnumToString(r.sweep_grade)+"/"+IntegerToString((int)r.breakout_class)+"/"+IntegerToString((int)r.reversion_class)+"/"+IntegerToString((int)r.keylevel_reaction);return StringFormat("{\"regime\":\"%s\",\"volatility_state\":\"%s\",\"trend_strength\":%.3f,\"liquidity_score\":%.3f,\"liquidity_bucket\":%d,\"news_state\":\"%s\",\"session\":\"%s\",\"spread_points\":%.2f,\"point_size\":%.10f,\"atr_value\":%.10f,\"atr_regime\":\"%s\",\"htf_ob_aligned\":%s,\"htf_ob_state\":\"%s\",\"value_area_zone\":\"%s\",\"market_phase\":\"%s\",\"market_structure\":\"%s\",\"bos_strength\":%.3f,\"sweep_grade\":\"%s\",\"confidence_diagnostics\":{\"contradiction_penalty\":%.4f,\"env_score\":%.4f,\"exec_score\":%.4f,\"env_exec_confidence\":%.2f}}",EnumToString(r.regime),EnumToString(r.vol_regime),r.trend_strength,r.liquidity_score,r.liquidity_bucket,EnumToString(r.news_risk),EnumToString(r.session),r.spread_points,r.point_size,r.atr_value,EnumToString(r.vol_regime),r.htf_ob_confluence?"true":"false",EnumToString(r.htf_ob_state),EnumToString(r.va_zone),EnumToString(r.phase),structure,r.bos_strength,EnumToString(r.sweep_grade),r.contradiction_penalty,r.env_score,r.exec_score,r.env_exec_confidence);}
-   void Finalize(int idx,string exitReason,double exitPrice,datetime outcomeTime){m_lastFinalizedR=0.0;m_lastFinalizedQualified=false;if(idx<0||idx>=m_count)return;PendingSetup p=m_pending[idx];datetime resolvedAt=outcomeTime;if(resolvedAt<=0)resolvedAt=TimeCurrent();double rr=RValue(p);bool sized=p.filled&&p.lots>0.0;string coarseOutcome="scratch";if(!p.filled)coarseOutcome="no_fill";else if(p.realizedPnL>0.0000001)coarseOutcome="win";else if(p.realizedPnL<-0.0000001)coarseOutcome="loss";if((!p.outcomeHistoryComplete||!p.cashflowsKnown)&&p.filled)coarseOutcome="ambiguous";if(exitReason=="Ambiguous_SLandBE"||exitReason=="Ambiguous_SLandPartial"||exitReason=="Ambiguous_SLandTP"||exitReason=="Ambiguous_NettingReversal")coarseOutcome="ambiguous";m_lastFinalizedR=rr;m_lastFinalizedQualified=(sized&&p.outcomeHistoryComplete&&p.cashflowsKnown&&coarseOutcome=="win"&&p.realizedPnL>0.0000001);if(sized&&coarseOutcome!="ambiguous"&&coarseOutcome!="no_fill"){if(coarseOutcome=="win")m_stats.wins++;else if(coarseOutcome=="loss")m_stats.losses++;else m_stats.scratches++;m_stats.resolvedCount++;m_stats.netPnL+=p.realizedPnL;if(p.realizedPnL>0)m_stats.grossProfit+=p.realizedPnL;if(p.realizedPnL<0)m_stats.grossLoss+=-p.realizedPnL;m_stats.totalCommission+=p.totalCommission;m_stats.totalSpreadCost+=p.totalSpreadCost;m_stats.totalSlippageCost+=p.totalSlippageCost;m_stats.sumRMultiple+=rr;if(m_calibrationEnabled)m_calibration.Record(p.confidenceAtSignal,p.realizedPnL);if(m_environmentMemory!=NULL&&p.excursionHistoryComplete){bool buy=p.setup.type==ORDER_TYPE_BUY;double mfeR=0.0,maeR=0.0;if(p.mgmtRiskDist>0.0){mfeR=buy?(p.mfePrice-p.entryRef)/p.mgmtRiskDist:(p.entryRef-p.maePrice)/p.mgmtRiskDist;maeR=buy?(p.entryRef-p.maePrice)/p.mgmtRiskDist:(p.maePrice-p.entryRef)/p.mgmtRiskDist;}m_environmentMemory.RecordOutcome(p.setup.reasons,p.setup.reasons.selected_strategy,rr,maeR,mfeR,p.barsElapsed,resolvedAt);}}else if(coarseOutcome=="ambiguous")m_stats.ambiguous++;if(m_logger!=NULL)m_logger.LogOutcome(p,m_symbol,m_entryTF,exitReason,exitPrice,m_fillPolicy,resolvedAt);if(m_publisher!=NULL&&p.decisionId>0){bool buy=p.setup.type==ORDER_TYPE_BUY;double mfeR=0.0,maeR=0.0;if(p.filled&&p.mgmtRiskDist>0){double mfe=buy?(p.mfePrice-p.entryRef):(p.entryRef-p.mfePrice);double mae=buy?(p.entryRef-p.maePrice):(p.maePrice-p.entryRef);mfeR=mfe/p.mgmtRiskDist;maeR=mae/p.mgmtRiskDist;}if(!p.excursionHistoryComplete){mfeR=0.0;maeR=0.0;}string signalId=m_publisher.SignalIdForDecision(p.decisionId);string strategy=EnumToString(p.setup.reasons.selected_strategy);string envKey="";if(m_environmentMemory!=NULL)envKey=m_environmentMemory.Key(p.setup.reasons);m_publisher.PublishOutcome(signalId,m_symbol,buy?"BUY":"SELL",coarseOutcome,exitReason,strategy,rr,mfeR,maeR,p.totalCommission,p.totalSpreadCost,p.totalSlippageCost,p.barsElapsed,p.barsToFill,p.filled,EnumToString(p.setup.reasons.regime),EnumToString(p.setup.reasons.session),EnumToString(p.setup.reasons.sweep_grade),p.setup.reasons.htf_ob_confluence,p.confidenceAtSignal,p.confidenceDecayed,p.decayBars,p.decision_fingerprint,p.setup.creation_time,p.fillTime,resolvedAt,p.excursionHistoryComplete,p.totalCommissionCashflow,p.totalSwapCashflow,p.totalBrokerFeeCashflow,p.cashflowsKnown,p.spreadCostKnown,p.slippageCostKnown,envKey,EnvironmentJson(p),p.outcomeHistoryComplete);}for(int j=idx;j<m_count-1;j++)m_pending[j]=m_pending[j+1];m_count--;ArrayResize(m_pending,m_count);}
+   void Finalize(int idx,string exitReason,double exitPrice,datetime outcomeTime){m_lastFinalizedR=0.0;m_lastFinalizedQualified=false;if(idx<0||idx>=m_count)return;PendingSetup p=m_pending[idx];if(!p.excursionHistoryComplete){p.response2Recorded=false;p.response4Recorded=false;p.earlyResponseTelemetryComplete=false;}else p.earlyResponseTelemetryComplete=(p.response2Recorded&&p.response4Recorded);datetime resolvedAt=outcomeTime;if(resolvedAt<=0)resolvedAt=TimeCurrent();double rr=RValue(p);bool sized=p.filled&&p.lots>0.0;string coarseOutcome="scratch";if(!p.filled)coarseOutcome="no_fill";else if(p.realizedPnL>0.0000001)coarseOutcome="win";else if(p.realizedPnL<-0.0000001)coarseOutcome="loss";if((!p.outcomeHistoryComplete||!p.cashflowsKnown)&&p.filled)coarseOutcome="ambiguous";if(exitReason=="Ambiguous_SLandBE"||exitReason=="Ambiguous_SLandPartial"||exitReason=="Ambiguous_SLandTP"||exitReason=="Ambiguous_NettingReversal")coarseOutcome="ambiguous";m_lastFinalizedR=rr;m_lastFinalizedQualified=(sized&&p.outcomeHistoryComplete&&p.cashflowsKnown&&coarseOutcome=="win"&&p.realizedPnL>0.0000001);if(sized&&coarseOutcome!="ambiguous"&&coarseOutcome!="no_fill"){if(coarseOutcome=="win")m_stats.wins++;else if(coarseOutcome=="loss")m_stats.losses++;else m_stats.scratches++;m_stats.resolvedCount++;m_stats.netPnL+=p.realizedPnL;if(p.realizedPnL>0)m_stats.grossProfit+=p.realizedPnL;if(p.realizedPnL<0)m_stats.grossLoss+=-p.realizedPnL;m_stats.totalCommission+=p.totalCommission;m_stats.totalSpreadCost+=p.totalSpreadCost;m_stats.totalSlippageCost+=p.totalSlippageCost;m_stats.sumRMultiple+=rr;if(m_calibrationEnabled)m_calibration.Record(p.confidenceAtSignal,p.realizedPnL);if(m_environmentMemory!=NULL&&p.excursionHistoryComplete){bool buy=p.setup.type==ORDER_TYPE_BUY;double mfeR=0.0,maeR=0.0;if(p.mgmtRiskDist>0.0){mfeR=buy?(p.mfePrice-p.entryRef)/p.mgmtRiskDist:(p.entryRef-p.maePrice)/p.mgmtRiskDist;maeR=buy?(p.entryRef-p.maePrice)/p.mgmtRiskDist:(p.maePrice-p.entryRef)/p.mgmtRiskDist;}m_environmentMemory.RecordOutcome(p.setup.reasons,p.setup.reasons.selected_strategy,rr,maeR,mfeR,p.barsElapsed,resolvedAt);}}else if(coarseOutcome=="ambiguous")m_stats.ambiguous++;if(m_logger!=NULL)m_logger.LogOutcome(p,m_symbol,m_entryTF,exitReason,exitPrice,m_fillPolicy,resolvedAt);if(m_publisher!=NULL&&p.decisionId>0){bool buy=p.setup.type==ORDER_TYPE_BUY;double mfeR=0.0,maeR=0.0;if(p.filled&&p.mgmtRiskDist>0){double mfe=buy?(p.mfePrice-p.entryRef):(p.entryRef-p.mfePrice);double mae=buy?(p.entryRef-p.maePrice):(p.maePrice-p.entryRef);mfeR=mfe/p.mgmtRiskDist;maeR=mae/p.mgmtRiskDist;}if(!p.excursionHistoryComplete){mfeR=0.0;maeR=0.0;}string signalId=m_publisher.SignalIdForDecision(p.decisionId);string strategy=EnumToString(p.setup.reasons.selected_strategy);string envKey="";if(m_environmentMemory!=NULL)envKey=m_environmentMemory.Key(p.setup.reasons);m_publisher.PublishOutcome(signalId,m_symbol,buy?"BUY":"SELL",coarseOutcome,exitReason,strategy,rr,mfeR,maeR,p.totalCommission,p.totalSpreadCost,p.totalSlippageCost,p.barsElapsed,p.barsToFill,p.filled,EnumToString(p.setup.reasons.regime),EnumToString(p.setup.reasons.session),EnumToString(p.setup.reasons.sweep_grade),p.setup.reasons.htf_ob_confluence,p.confidenceAtSignal,p.confidenceDecayed,p.decayBars,p.decision_fingerprint,p.setup.creation_time,p.fillTime,resolvedAt,p.excursionHistoryComplete,p.totalCommissionCashflow,p.totalSwapCashflow,p.totalBrokerFeeCashflow,p.cashflowsKnown,p.spreadCostKnown,p.slippageCostKnown,envKey,EnvironmentJson(p),p.outcomeHistoryComplete);}for(int j=idx;j<m_count-1;j++)m_pending[j]=m_pending[j+1];m_count--;ArrayResize(m_pending,m_count);}
    void SimFill(PendingSetup &p,double price,datetime t){if(p.filled)return;p.filled=true;p.fillTime=t;p.barsToFill=p.decayBars;ApplyConfidenceDecay(p);p.entryRef=price;p.entryFillPrice=price;p.mfePrice=price;p.maePrice=price;p.riskDist=MathAbs(price-p.setup.stop_loss);p.mgmtRiskDist=p.riskDist;}
 public:
    COutcomeTrackerLive():m_count(0),m_maxBars(100),m_logger(NULL),m_publisher(NULL),m_environmentMemory(NULL),m_calibrationEnabled(false),m_symbol(""),m_entryTF(PERIOD_CURRENT),m_fillPolicy(FILL_CONSERVATIVE),m_replayTF(PERIOD_M1),m_breakEvenAtR(1.0),m_partialAtR(2.0),m_partialFraction(0.5),m_trailATRMult(1.5),m_riskPercent(0.5),m_allowMinLotOverride(true),m_liveExecution(true),m_commissionPerLot(7.0),m_spreadPoints(10.0),m_slippagePoints(2.0),m_decayHalfLifeBars(12.0),m_weightVersion(""),m_lastFinalizedR(0.0),m_lastFinalizedQualified(false){ZeroMemory(m_stats);g_activeOutcomeTracker=GetPointer(this);}
@@ -324,7 +325,7 @@ public:
          OutcomeReplayDeal row=deals[i];
          if(row.entry==DEAL_ENTRY_IN)
            {
-            if(!MarkExecuted(decisionId,row.price,row.time,row.volume,row.ticket,row.commission,row.swap,row.fee,true))
+            if(!MarkExecuted(decisionId,row.price,row.time,row.volume,row.ticket,row.commission,row.swap,row.fee,true,row.positionId))
               {
                MarkHistoryIncomplete(decisionId);
                return false;
@@ -344,7 +345,7 @@ public:
       return MarkDecisionRebuilt(decisionId);
      }
 
-   bool MarkExecuted(long id,double fill,datetime t,double volume,ulong dealTicket=0,double commission=0.0,double swap=0.0,double fee=0.0,bool cashflowsKnown=true)
+   bool MarkExecuted(long id,double fill,datetime t,double volume,ulong dealTicket=0,double commission=0.0,double swap=0.0,double fee=0.0,bool cashflowsKnown=true,ulong positionIdentifier=0)
      {
       m_lastFinalizedR=0.0;
       m_lastFinalizedQualified=false;
@@ -467,6 +468,12 @@ public:
         }
 
       p.filled=true;
+      p.barsHeld=0;
+      p.positionIdentifier=positionIdentifier;
+      p.response2Recorded=false;p.response4Recorded=false;p.earlyResponseTelemetryComplete=false;
+      p.response2State=ERS_UNAVAILABLE;p.response4State=ERS_UNAVAILABLE;
+      p.response2SignedATR=0.0;p.response2MFEATR=0.0;p.response2MAEATR=0.0;
+      p.response4SignedATR=0.0;p.response4MFEATR=0.0;p.response4MAEATR=0.0;
       p.entryFillPrice=fill;
       p.entryRef=fill;
       p.fillTime=t;
@@ -499,23 +506,23 @@ public:
       RememberDeal(dealTicket);
       return true;
      }
-   bool RestoreExecuted(TradeSetup &setup,long id,double fill,datetime t,double volume)
+   bool RestoreExecuted(TradeSetup &setup,long id,double fill,datetime t,double volume,ulong positionIdentifier=0)
      {
       AddSetup(setup,id);
-      if(!MarkExecuted(id,fill,t,volume,0,0.0,0.0,0.0,false)) return false;
+      if(!MarkExecuted(id,fill,t,volume,0,0.0,0.0,0.0,false,positionIdentifier)) return false;
       int i=Find(id);if(i<0)return false;
       PendingSetup p=m_pending[i];
       // A current-position snapshot contains remaining volume, not complete
       // entry/partial-exit deal history. Keep it out of calibration and learning
       // until broker history has been reconciled.
-      p.cashflowsKnown=false;p.outcomeHistoryComplete=false;p.excursionHistoryComplete=false;
+      p.cashflowsKnown=false;p.outcomeHistoryComplete=false;p.excursionHistoryComplete=false;p.response2Recorded=false;p.response4Recorded=false;p.earlyResponseTelemetryComplete=false;
       m_pending[i]=p;
       return true;
      }
    void MarkHistoryIncomplete(long id)
      {
       int i=Find(id);if(i<0)return;
-      PendingSetup p=m_pending[i];p.outcomeHistoryComplete=false;p.cashflowsKnown=false;p.excursionHistoryComplete=false;m_pending[i]=p;
+      PendingSetup p=m_pending[i];p.outcomeHistoryComplete=false;p.cashflowsKnown=false;p.excursionHistoryComplete=false;p.response2Recorded=false;p.response4Recorded=false;p.earlyResponseTelemetryComplete=false;m_pending[i]=p;
      }
    bool MarkClosed(long id,double exitPrice,datetime t,double netPnl,double commission,double swap,double fee,bool stillOpen,string outcome,ulong dealTicket=0,double closedVolume=0.0,bool cashflowsKnown=true)
      {
@@ -661,6 +668,7 @@ public:
            }
 
          p.barsElapsed++;
+         p.barsHeld++;
          p.lastBarTime=bar.time;
          if(buy)
            {
@@ -672,6 +680,30 @@ public:
             if(bar.low<p.mfePrice) p.mfePrice=bar.low;
             if(bar.high>p.maePrice) p.maePrice=bar.high;
            }
+         if(p.excursionHistoryComplete && p.setup.reasons.atr_value>0.0 &&
+            MathIsValidNumber(p.setup.reasons.atr_value))
+           {
+            double entryATR=p.setup.reasons.atr_value;
+            double signedMove=(buy ? bar.close-p.entryRef : p.entryRef-bar.close)/entryATR;
+            double mfeMove=(buy ? p.mfePrice-p.entryRef : p.entryRef-p.mfePrice);
+            double maeMove=(buy ? p.entryRef-p.maePrice : p.maePrice-p.entryRef);
+            double mfeATR=MathMax(0.0,mfeMove)/entryATR;
+            double maeATR=MathMax(0.0,maeMove)/entryATR;
+            if(p.barsHeld==2)
+              {
+               p.response2SignedATR=signedMove;p.response2MFEATR=mfeATR;p.response2MAEATR=maeATR;
+               p.response2State=ClassifyEarlyResponse(signedMove,mfeATR,maeATR);
+               p.response2Recorded=(p.response2State!=ERS_UNAVAILABLE);
+              }
+            if(p.barsHeld==4)
+              {
+               p.response4SignedATR=signedMove;p.response4MFEATR=mfeATR;p.response4MAEATR=maeATR;
+               p.response4State=ClassifyEarlyResponse(signedMove,mfeATR,maeATR);
+               p.response4Recorded=(p.response4State!=ERS_UNAVAILABLE);
+              }
+            p.earlyResponseTelemetryComplete=(p.response2Recorded&&p.response4Recorded);
+           }
+         else p.earlyResponseTelemetryComplete=false;
          m_pending[i]=p;
          if(p.barsElapsed>=m_maxBars) Finalize(i,"timeout",bar.close,bar.time);
         }
