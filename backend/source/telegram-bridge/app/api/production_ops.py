@@ -14,7 +14,7 @@ async def production_health(_claims: dict = Depends(verify_github_oidc)):
         raise HTTPException(status_code=503, detail="Database health check failed")
     return {
         "status": "online",
-        "service": "midas-execution-bridge",
+        "service": "midas",
         "version": APP_VERSION,
         "database": "connected",
     }
