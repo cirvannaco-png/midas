@@ -6,6 +6,15 @@ on:
     paths:
       - "backend/source/telegram-bridge/app/execution_control.py"
       - "backend/source/telegram-bridge/app/api/execution_ledger.py"
+      - "backend/source/telegram-bridge/app/config.py"
+      - "backend/source/telegram-bridge/app/main.py"
+      - "backend/source/telegram-bridge/app/models.py"
+      - "backend/source/telegram-bridge/app/github_oidc.py"
+      - "backend/source/telegram-bridge/app/api/production_ops.py"
+      - "backend/source/telegram-bridge/migrations/versions/0022_github_oidc_replay.py"
+      - "backend/source/telegram-bridge/tests/test_github_oidc.py"
+      - "backend/source/telegram-bridge/requirements.txt"
+      - "backend/source/telegram-bridge/pyproject.toml"
       - "backend/source/telegram-bridge/tests/**"
       - "development/EA/includes/Execution/ExecutionLedgerClient.mqh"
       - "development/EA/MedisTouch_v2.8.source.mq5"
@@ -43,9 +52,27 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install bridge test dependencies
-        run: python -m pip install -r backend/source/telegram-bridge/requirements.txt pytest pytest-asyncio
+        run: python -m pip install -r backend/source/telegram-bridge/requirements.txt pytest pytest-asyncio ruff==0.16.0
+      - name: Validate full Alembic migration chain on ephemeral PostgreSQL
+        env:
+          DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/midas_test
+          PYTHONPATH: ../..:.
+          BOT_TOKEN: 123456:test-token
+          CHAT_ID: "-1000000000"
+          ADMIN_CHAT_ID: "777000777"
+          SECRET_KEY: ci-only-placeholder
+          WEBHOOK_SECRET_TOKEN: ci-only-webhook-token
+        run: |
+          cd backend/source/telegram-bridge
+          python -m alembic upgrade head
       - name: Run bridge execution and PostgreSQL margin admission tests
         run: |
           python -m pytest backend/source/telegram-bridge/tests/test_execution_control.py backend/source/telegram-bridge/tests/test_execution_margin_postgres.py -q
       - name: Run static margin protocol contract
         run: python -m pytest tests/research/test_margin_admission_contract.py -q
+      - name: Test production OIDC and origin security
+        run: python -m pytest backend/source/telegram-bridge/tests/test_github_oidc.py -q
+      - name: Lint production auth and origin changes
+        run: |
+          cd backend/source/telegram-bridge
+          ruff check app/github_oidc.py app/api/production_ops.py app/config.py app/main.py app/models.py migrations/versions/0022_github_oidc_replay.py tests/test_github_oidc.py

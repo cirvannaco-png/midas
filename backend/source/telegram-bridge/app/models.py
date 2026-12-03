@@ -528,3 +528,16 @@ class ExecutionPositionModification(Base):
     resolution_evidence_ref = Column(String(256), nullable=True)
     created_at = Column(DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc))
     resolved_at = Column(DateTime(timezone=True), nullable=True)
+
+
+class GitHubOIDCTokenReplay(Base):
+    __tablename__ = "github_oidc_token_replays"
+    __table_args__ = (Index("ix_github_oidc_token_replays_expires_at", "expires_at"),)
+
+    jti = Column(String(128), primary_key=True)
+    expires_at = Column(DateTime(timezone=True), nullable=False)
+    consumed_at = Column(DateTime(timezone=True), nullable=False)
+    repository_id = Column(String(32), nullable=False)
+    repository_owner_id = Column(String(32), nullable=False)
+    workflow_ref = Column(String(512), nullable=False)
+    event_name = Column(String(32), nullable=False)
