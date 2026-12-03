@@ -1,9 +1,9 @@
 import json
 from datetime import datetime, timezone
+from unittest.mock import AsyncMock
 
 import jwt
 import pytest
-from unittest.mock import AsyncMock
 from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi import HTTPException
 from pydantic import ValidationError
