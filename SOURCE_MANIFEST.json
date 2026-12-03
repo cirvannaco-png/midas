@@ -485,9 +485,9 @@
   "current_source_snapshot": {
     "repository": "cirvannaco-png/midas",
     "branch": "build/margin-aware-admission-20261203",
-    "commit": "2404c08b8a797e641b303cd3fadbf85ece5a2b02",
+    "commit": "c40ee5da4fc0ec449dfd741c074dd078ebcb4799",
     "root": "development/EA",
-    "file_count": 103,
+    "file_count": 104,
     "files": [
       {
         "path": "development/EA/includes/Analysis/Scoring.mqh",
@@ -716,8 +716,13 @@
       },
       {
         "path": "development/EA/includes/Recovery/RecoveryEngine.mqh",
-        "git_blob_sha": "dba9271910246c18625a094602f7ab908d34e79c",
-        "size_bytes": 8116
+        "git_blob_sha": "31b37999d329c2b11255637a2acff21cecf97b5e",
+        "size_bytes": 7236
+      },
+      {
+        "path": "development/EA/includes/Recovery/RecoveryStatePolicy.mqh",
+        "git_blob_sha": "f6481cc59b5b6cfcca1b62b0ed71efb17c5cb86f",
+        "size_bytes": 1218
       },
       {
         "path": "development/EA/includes/Regime/RegimeDetector.mqh",
@@ -971,8 +976,8 @@
       },
       {
         "path": "development/EA/tests/ExecutionLifecyclePolicy.mq5",
-        "git_blob_sha": "349f0545ae1d70eed02ad689986ccac338c54095",
-        "size_bytes": 5214
+        "git_blob_sha": "47e2e583c4c8ab66a4eccd80dabe2edbcda3ac31",
+        "size_bytes": 5219
       },
       {
         "path": "development/EA/tests/FreshSweepAdditiveRouter.mq5",
