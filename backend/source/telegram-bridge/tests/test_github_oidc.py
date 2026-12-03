@@ -1,14 +1,20 @@
+import json
 from datetime import datetime, timezone
 
+import jwt
 import pytest
+from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi import HTTPException
+from pydantic import ValidationError
 
-from app.config import _validate_https_origin
+from app.config import Settings, _validate_https_origin
 from app.database import async_session
 from app.github_oidc import (
     EXPECTED_WORKFLOW_REF,
+    GITHUB_OIDC_ISSUER,
     consume_github_oidc_jti,
     validate_github_oidc_claims,
+    verify_github_oidc,
 )
 
 
@@ -74,4 +80,66 @@ async def test_github_oidc_jti_is_single_use():
     async with async_session() as session:
         with pytest.raises(HTTPException) as exc:
             await consume_github_oidc_jti(session, claims)
+        assert exc.value.status_code == 401
+
+
+def test_production_requires_explicit_origin_and_render_match(monkeypatch):
+    monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.setenv("DATABASE_URL", "postgresql+asyncpg://midas:secret@db.example.com/midas")
+    monkeypatch.setenv("RENDER_EXTERNAL_URL", "https://midas.example.com")
+    monkeypatch.setenv("MIDAS_PUBLIC_ORIGIN", "")
+    with pytest.raises(ValidationError, match="MIDAS_PUBLIC_ORIGIN is required"):
+        Settings()
+    monkeypatch.setenv("MIDAS_PUBLIC_ORIGIN", "https://other.example.com")
+    with pytest.raises(ValidationError, match="must exactly match"):
+        Settings()
+    monkeypatch.setenv("MIDAS_PUBLIC_ORIGIN", "https://midas.example.com")
+    monkeypatch.setenv("ALLOWED_ORIGINS", "https://ui.example.com")
+    configured = Settings()
+    assert configured.public_origin == "https://midas.example.com"
+    assert configured.trusted_hosts == ["midas.example.com"]
+    assert configured.allowed_origins_list == ["https://midas.example.com", "https://ui.example.com"]
+
+
+@pytest.mark.asyncio
+async def test_signed_github_oidc_token_is_verified_and_replay_blocked(monkeypatch):
+    private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    public_jwk = json.loads(jwt.algorithms.RSAAlgorithm.to_jwk(private_key.public_key()))
+    public_jwk.update({"kid": "test-kid", "use": "sig", "alg": "RS256"})
+
+    class FakeResponse:
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return {"keys": [public_jwk]}
+
+    class FakeClient:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, exc_type, exc, tb):
+            return None
+
+        async def get(self, url):
+            assert url.endswith("/.well-known/jwks")
+            return FakeResponse()
+
+    monkeypatch.setattr("app.github_oidc.httpx.AsyncClient", lambda **kwargs: FakeClient())
+    now = int(datetime.now(timezone.utc).timestamp())
+    claims = valid_claims("signed-one-use-token")
+    claims.update({
+        "iss": GITHUB_OIDC_ISSUER,
+        "aud": "midas-production-health",
+        "iat": now - 1,
+        "nbf": now - 1,
+        "exp": now + 300,
+    })
+    token = jwt.encode(claims, private_key, algorithm="RS256", headers={"kid": "test-kid"})
+    async with async_session() as session:
+        accepted = await verify_github_oidc("Bearer " + token, session)
+        assert accepted["repository"] == "cirvannaco-png/midas"
+    async with async_session() as session:
+        with pytest.raises(HTTPException) as exc:
+            await verify_github_oidc("Bearer " + token, session)
         assert exc.value.status_code == 401
