@@ -1,7 +1,7 @@
 // MedisTouch v2.8 self-contained single-file production build
 // Package version: 1.0.0-rc.1
 // Upstream baseline: cirvannaco-png/Midas-touch2-@3622ed5a434c36f0c05ab9c9863d17b6fd743e9a
-// Staged EA source snapshot: cirvannaco-png/midas@d6e75d461d6a852f7214507dee7a3330c85349b4
+// Staged EA source snapshot: cirvannaco-png/midas@2404c08b8a797e641b303cd3fadbf85ece5a2b02
 // Modular source is preserved in MedisTouch_v2.8.source.mq5 and includes/.
 // Regenerate with: python scripts/build_single_file.py
 // Upload this one file to MQL5/Experts/; do not hand-edit it.
@@ -14414,6 +14414,23 @@ public:
 // already inlined once under include guard: includes/Execution/OrderManager.mqh
 // already inlined once under include guard: includes/Execution/TradeStateMachine.mqh
 // already inlined once under include guard: includes/Trading/OutcomeTrackerLive.mqh
+// Pure broker-snapshot reconstruction policy. Kept outside the class so the
+// exact restart decision can be exercised by native MT5 tests without placing
+// or modifying broker orders.
+ENUM_TRADE_STATE MidasInferRecoveredPositionState(const double submittedVolume,
+                                                   const double currentVolume,
+                                                   const double entryPrice,
+                                                   const double currentSL,
+                                                   const bool isBuy)
+  {
+   bool partialTaken=(submittedVolume>0.0 && currentVolume<submittedVolume-0.0000001);
+   bool atOrPastBreakEven=isBuy?(currentSL>=entryPrice-0.0000001):(currentSL<=entryPrice+0.0000001);
+   if(currentSL==0.0) atOrPastBreakEven=false;
+   if(partialTaken) return TS_RUNNER;
+   if(atOrPastBreakEven) return TS_PROTECTED;
+   return TS_FILLED;
+  }
+
 class CRecoveryEngine
   {
 private:
@@ -14468,7 +14485,7 @@ bool CRecoveryEngine::ParseDecisionId(string comment,long &idOut)
    int leg=0;
    return ParseTradeIdentity(comment,idOut,leg);
   }
-ENUM_TRADE_STATE CRecoveryEngine::InferPositionState(double submittedVolume,double currentVolume,double entryPrice,double currentSL,bool isBuy){bool partialTaken=(submittedVolume>0&&currentVolume<submittedVolume-0.0000001);bool atOrPastBreakEven=isBuy?(currentSL>=entryPrice-0.0000001):(currentSL<=entryPrice+0.0000001);if(currentSL==0)atOrPastBreakEven=false;if(partialTaken)return TS_RUNNER;if(atOrPastBreakEven)return TS_PROTECTED;return TS_FILLED;}
+ENUM_TRADE_STATE CRecoveryEngine::InferPositionState(double submittedVolume,double currentVolume,double entryPrice,double currentSL,bool isBuy){return MidasInferRecoveredPositionState(submittedVolume,currentVolume,entryPrice,currentSL,isBuy);}
 int CRecoveryEngine::Recover()
   {
    int restored=0;
