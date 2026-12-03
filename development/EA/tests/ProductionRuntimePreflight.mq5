@@ -1,13 +1,13 @@
 //+------------------------------------------------------------------+
 //| ProductionRuntimePreflight.mq5                                   |
-//| Read-only MT5/VPS connectivity check for Midas Touch 2.           |
+//| Read-only MT5/VPS connectivity check for Midas.           |
 //| Does not submit, modify, or close any broker order.               |
 //+------------------------------------------------------------------+
 #property strict
 #property script_show_inputs
 #property description "Read-only runtime preflight; never sends trade orders."
 
-input string InpBridgeBaseUrl = "https://midas-touch2.onrender.com";
+input string InpBridgeBaseUrl = ""; // Must equal the explicitly approved MIDAS_PUBLIC_ORIGIN.
 input string InpBridgeApiKey = ""; // Enter locally; never print or share this value.
 input ulong  InpMagicNumber = 987654321;
 input int    InpTimeoutMs = 8000;
@@ -77,7 +77,7 @@ void OnStart()
    bool apiHealthy = false;
    if(StringFind(baseUrl, "https://") != 0 || StringLen(InpBridgeApiKey) == 0)
      {
-      Print("LEDGER_API=FAIL: enter an HTTPS bridge base URL and the matching key locally.");
+      Print("LEDGER_API=FAIL: enter the approved Midas HTTPS origin (MIDAS_PUBLIC_ORIGIN) and matching key locally; no service URL is assumed.");
      }
    else
      {
@@ -98,7 +98,7 @@ void OnStart()
       if(httpStatus == -1)
         {
          int err = GetLastError();
-         PrintFormat("LEDGER_API=FAIL: MT5 WebRequest transport failed (error=%d). Add https://midas-touch2.onrender.com to Tools > Options > Expert Advisors > Allow WebRequest, then retry.", err);
+         PrintFormat("LEDGER_API=FAIL: MT5 WebRequest transport failed (error=%d). Add the exact approved MIDAS_PUBLIC_ORIGIN to Tools > Options > Expert Advisors > Allow WebRequest, then retry.", err);
         }
       else
         {
@@ -108,13 +108,14 @@ void OnStart()
          bool hasConnected = (StringFind(body, quote + "database" + quote + ":" + quote + "connected" + quote) >= 0);
          bool hasReady = (StringFind(body, quote + "execution_ledger" + quote + ":" + quote + "ready" + quote) >= 0);
          bool hasSchemaReady = (StringFind(body, quote + "ledger_schema" + quote + ":" + quote + "ready" + quote) >= 0);
-         apiHealthy = (httpStatus == 200 && hasOnline && hasConnected && hasReady && hasSchemaReady);
+         bool hasMarginAdmission = (StringFind(body, quote + "margin_admission_version" + quote + ":" + quote + "midas-account-margin-v1" + quote) >= 0);
+         apiHealthy = (httpStatus == 200 && hasOnline && hasConnected && hasReady && hasSchemaReady && hasMarginAdmission);
          if(apiHealthy)
-            Print("LEDGER_API=PASS: authenticated request accepted; API reports online, database connected, execution ledger ready, and ledger schema ready.");
+            Print("LEDGER_API=PASS: authenticated request accepted; API reports online, database connected, execution ledger ready, schema ready, and account-wide margin protocol v1.");
          else if(httpStatus == 401 || httpStatus == 403)
             PrintFormat("LEDGER_API=FAIL: HTTP %d; key rejected. Compare this value with the bridge SECRET_KEY locally; do not print it.", httpStatus);
          else
-            PrintFormat("LEDGER_API=FAIL: HTTP %d; expected HTTP 200 and exact online/connected/execution_ledger=ready/ledger_schema=ready response. Response body intentionally not printed.", httpStatus);
+            PrintFormat("LEDGER_API=FAIL: HTTP %d; expected HTTP 200 and exact online/connected/execution_ledger=ready/ledger_schema=ready/margin_admission_version=midas-account-margin-v1 response. Response body intentionally not printed.", httpStatus);
         }
      }
 
@@ -127,7 +128,7 @@ void OnStart()
    Print("IMPORTANT: PASS only proves terminal trade permission plus an authenticated API/database health response.");
    Print("It does NOT prove that the running EA inputs match these script inputs or that broker positions/pending orders were reconciled.");
    Print("After restarting the EA, verify Experts log contains EXECUTION_LEDGER_READY and no EXECUTION_LEDGER_NOT_READY / EXECUTION_LEDGER_CONFIGURATION_MISSING.");
-   Print("Verify the running EA Inputs locally: InpExecutionLedgerBaseUrl=https://midas-touch2.onrender.com; InpBridgeApiKey matches bridge SECRET_KEY; InpRequireExecutionLedger=true.");
+   Print("Verify the running EA Inputs locally: InpExecutionLedgerBaseUrl exactly matches the approved MIDAS_PUBLIC_ORIGIN; InpBridgeApiKey matches bridge SECRET_KEY; InpRequireExecutionLedger=true.");
    Print("Do not enable live trading on this result alone; complete broker-specific Strategy Tester and demo-forward gates.");
   }
 //+------------------------------------------------------------------+

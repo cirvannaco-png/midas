@@ -21,7 +21,7 @@ GitHub Actions run [39609252572](https://github.com/cirvannaco-png/Midas-touch2-
 
 ### 2. Current health check does not reach the expected endpoint
 
-GitHub Actions run [39722904583](https://github.com/cirvannaco-png/Midas-touch2-/actions/runs/39722904583) timed out after 10 seconds with curl error 28, zero response bytes, and HTTP 000 against the hard-coded `midas-touch2.onrender.com` hostname. The revised workflow will require `BRIDGE_BASE_URL`; the secret must point to the actual intended service and the service must answer.
+GitHub Actions run [39722904583](https://github.com/cirvannaco-png/Midas-touch2-/actions/runs/39722904583) timed out after 10 seconds with curl error 28, zero response bytes, and HTTP 000 against the obsolete hard-coded Render hostname. The revised workflow will require `BRIDGE_BASE_URL`; the secret must point to the actual intended service and the service must answer.
 
 ### 3. Render service and production database configuration are not aligned
 
