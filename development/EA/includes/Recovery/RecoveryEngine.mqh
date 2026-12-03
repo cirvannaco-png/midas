@@ -121,7 +121,7 @@ int CRecoveryEngine::Recover()
                // Do not synthesize missing partial closes or charges. Keep the
                // broker snapshot usable for protection, but mark its outcome
                // accounting incomplete so it cannot teach the calibration engine.
-               m_tracker.RestoreExecuted(restoredDecision.setup,decisionId,actualEntry,(datetime)PositionGetInteger(POSITION_TIME),currentVolume);
+               m_tracker.RestoreExecuted(restoredDecision.setup,decisionId,actualEntry,(datetime)PositionGetInteger(POSITION_TIME),currentVolume,positionIdentifier);
                m_tracker.MarkHistoryIncomplete(decisionId);
                PrintFormat("MedisTouch Recovery: history ledger for decision #%I64d did not reconcile; outcome learning disabled until clean closure.",decisionId);
               }
