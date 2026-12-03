@@ -39,6 +39,8 @@ jobs:
         run: python -m pytest tests/research/test_strategytune_session_reconcile.py -q
       - name: Test confidence diagnostics OOS evaluator
         run: python -m pytest tests/research/test_confidence_diagnostics.py -q
+      - name: Test margin admission contract
+        run: python -m pytest tests/research/test_margin_admission_contract.py -q
       - name: Commit deterministic generated EA when source changed
         if: github.event_name != 'pull_request'
         shell: bash

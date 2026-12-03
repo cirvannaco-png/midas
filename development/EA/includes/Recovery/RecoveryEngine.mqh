@@ -7,6 +7,7 @@
 #include "../Execution/OrderManager.mqh"
 #include "../Execution/TradeStateMachine.mqh"
 #include "../Trading/OutcomeTrackerLive.mqh"
+#include "RecoveryStatePolicy.mqh"
 class CRecoveryEngine
   {
 private:
@@ -61,7 +62,7 @@ bool CRecoveryEngine::ParseDecisionId(string comment,long &idOut)
    int leg=0;
    return ParseTradeIdentity(comment,idOut,leg);
   }
-ENUM_TRADE_STATE CRecoveryEngine::InferPositionState(double submittedVolume,double currentVolume,double entryPrice,double currentSL,bool isBuy){bool partialTaken=(submittedVolume>0&&currentVolume<submittedVolume-0.0000001);bool atOrPastBreakEven=isBuy?(currentSL>=entryPrice-0.0000001):(currentSL<=entryPrice+0.0000001);if(currentSL==0)atOrPastBreakEven=false;if(partialTaken)return TS_RUNNER;if(atOrPastBreakEven)return TS_PROTECTED;return TS_FILLED;}
+ENUM_TRADE_STATE CRecoveryEngine::InferPositionState(double submittedVolume,double currentVolume,double entryPrice,double currentSL,bool isBuy){return MidasInferRecoveredPositionState(submittedVolume,currentVolume,entryPrice,currentSL,isBuy);}
 int CRecoveryEngine::Recover()
   {
    int restored=0;
