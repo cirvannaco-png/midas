@@ -31,3 +31,8 @@ Summary JSON uses numeric `profit`, `commission`, `swap`, `fee`, and `net_cashfl
 Tester CSV vs tester metadata, tester CSV vs Strategy Tester summary, and broker statement vs broker summary are independent reconciliations. The tester-vs-broker delta is reported, not required to be zero: tester and broker execution can differ in spread, fills, slippage, swap timing, commissions, account conversion, and statement treatment. Investigate unexplained deltas; never erase them by changing signs or forcing totals to match.
 
 This utility does not execute MT5, validate the tick archive, infer missing balance operations, or prove that a broker statement is complete. A native matched baseline/candidate run still requires the capture bundle documented in [IC Markets KE MT5 benchmark capture](IC_MARKETS_KE_MT5_BENCHMARK_CAPTURE.md).
+
+
+## Regression test
+
+The repository CI runs `PYTHONPATH=backend/source python -m pytest backend/source/tools/tests/test_reconcile_mt5_cashflows.py -q`.
