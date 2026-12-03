@@ -7,6 +7,19 @@
 
 #include "TradeStateMachine.mqh"
 
+// Frozen research classifier. Observational only: it must never submit orders.
+ENUM_EARLY_RESPONSE_STATE ClassifyEarlyResponse(const double signedATR,const double mfeATR,const double maeATR)
+  {
+   if(!MathIsValidNumber(signedATR) || !MathIsValidNumber(mfeATR) ||
+      !MathIsValidNumber(maeATR) || mfeATR<0.0 || maeATR<0.0)
+      return ERS_UNAVAILABLE;
+   if(signedATR<=-0.15 || maeATR>=mfeATR+0.15)
+      return ERS_FAILED;
+   if(signedATR>=0.15 && mfeATR>=0.8*maeATR)
+      return ERS_STRONG;
+   return ERS_NEUTRAL;
+  }
+
 // Partial profit-taking is an exit policy, not a side effect of trailing
 // stop modification. A filled position can reach its partial target even
 // when dynamic trailing is disabled or a broker rejects a stop edit.
