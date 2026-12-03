@@ -1,0 +1,40 @@
+name: Midas production health probe
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  production-health:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Call OIDC-protected production health endpoint
+        uses: actions/github-script@v7
+        env:
+          MIDAS_PUBLIC_ORIGIN: ${{ vars.MIDAS_PUBLIC_ORIGIN }}
+        with:
+          script: |
+            const origin = process.env.MIDAS_PUBLIC_ORIGIN;
+            if (!origin) throw new Error("Set MIDAS_PUBLIC_ORIGIN in the protected production environment.");
+            const parsed = new URL(origin);
+            if (parsed.protocol !== "https:" || parsed.username || parsed.password ||
+                parsed.pathname !== "/" || parsed.search || parsed.hash || parsed.port) {
+              throw new Error("MIDAS_PUBLIC_ORIGIN must be a bare HTTPS origin.");
+            }
+            const token = await core.getIDToken("midas-production-health");
+            const response = await fetch(new URL("/ops/health", origin), {
+              method: "GET",
+              headers: {
+                "Authorization": "Bearer " + token,
+                "Accept": "application/json"
+              }
+            });
+            const body = await response.json().catch(() => ({}));
+            if (!response.ok) {
+              throw new Error("Production health probe failed: HTTP " + response.status + " " + JSON.stringify(body));
+            }
+            core.info(JSON.stringify(body));
