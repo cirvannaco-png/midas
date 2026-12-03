@@ -122,6 +122,8 @@ class Settings(BaseSettings):
         origins = [o.strip() for o in self.ALLOWED_ORIGINS.split(",") if o.strip()]
         if self.MIDAS_PUBLIC_ORIGIN.strip():
             origins.insert(0, self.MIDAS_PUBLIC_ORIGIN.strip())
+        if not self.is_production:
+            return list(dict.fromkeys(origins))
         normalized: list[str] = []
         for origin in origins:
             value = _validate_https_origin(origin, "ALLOWED_ORIGINS")
