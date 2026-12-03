@@ -35,7 +35,7 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     env:
-      PYTHONPATH: backend/source/telegram-bridge
+      PYTHONPATH: backend/source:backend/source/telegram-bridge
       MIDAS_TEST_POSTGRES_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/midas_test
     steps:
       - uses: actions/checkout@v4
