@@ -485,7 +485,7 @@
   "current_source_snapshot": {
     "repository": "cirvannaco-png/midas",
     "branch": "feat/broker-agnostic-tick-adaptation",
-    "commit": "cb8271f15a188064a032426000b9224d9e5ec2fe",
+    "commit": "2e96b2d1c17980b5066f00c1eef640976fc4260d",
     "root": "development/EA",
     "file_count": 102,
     "files": [
@@ -891,8 +891,8 @@
       },
       {
         "path": "development/EA/includes/Trading/OutcomeTrackerLive.mqh",
-        "git_blob_sha": "edbae501902a31caf8a72a5038000dd4009528da",
-        "size_bytes": 38388
+        "git_blob_sha": "8409868c3bf040ad30aeb74613c3d18e0859b335",
+        "size_bytes": 38436
       },
       {
         "path": "development/EA/includes/Trading/RiskEngine.mqh",
