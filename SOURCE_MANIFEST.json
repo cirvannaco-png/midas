@@ -485,7 +485,7 @@
   "current_source_snapshot": {
     "repository": "cirvannaco-png/midas",
     "branch": "build/margin-aware-admission-20261203",
-    "commit": "c40ee5da4fc0ec449dfd741c074dd078ebcb4799",
+    "commit": "8c2b096c0b14b813928a0879a9968395c8ebd570",
     "root": "development/EA",
     "file_count": 104,
     "files": [
@@ -616,8 +616,8 @@
       },
       {
         "path": "development/EA/includes/Execution/ExecutionLedgerClient.mqh",
-        "git_blob_sha": "07115955d0fed0918cc3f1d5edafbf236aaa425e",
-        "size_bytes": 19888
+        "git_blob_sha": "c59caf892d458c66256e00dbc47367d91f6dbc24",
+        "size_bytes": 19997
       },
       {
         "path": "development/EA/includes/Execution/OrderManager.mqh",
@@ -941,8 +941,8 @@
       },
       {
         "path": "development/EA/MedisTouch_v2.8.source.mq5",
-        "git_blob_sha": "6c0a5ca4d1d9f3fe5f51da73f9b0a862962e1d85",
-        "size_bytes": 117516
+        "git_blob_sha": "1344c14d1448266ef6827c46193d3c6028b4e21a",
+        "size_bytes": 118180
       },
       {
         "path": "development/EA/tests/AccountRiskProfilePolicy.mq5",
