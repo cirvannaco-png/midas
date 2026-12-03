@@ -1,7 +1,7 @@
 // MedisTouch v2.8 self-contained single-file production build
 // Package version: 1.0.0-rc.1
 // Upstream baseline: cirvannaco-png/Midas-touch2-@3622ed5a434c36f0c05ab9c9863d17b6fd743e9a
-// Staged EA source snapshot: cirvannaco-png/midas@2404c08b8a797e641b303cd3fadbf85ece5a2b02
+// Staged EA source snapshot: cirvannaco-png/midas@c40ee5da4fc0ec449dfd741c074dd078ebcb4799
 // Modular source is preserved in MedisTouch_v2.8.source.mq5 and includes/.
 // Regenerate with: python scripts/build_single_file.py
 // Upload this one file to MQL5/Experts/; do not hand-edit it.
@@ -14414,9 +14414,16 @@ public:
 // already inlined once under include guard: includes/Execution/OrderManager.mqh
 // already inlined once under include guard: includes/Execution/TradeStateMachine.mqh
 // already inlined once under include guard: includes/Trading/OutcomeTrackerLive.mqh
-// Pure broker-snapshot reconstruction policy. Kept outside the class so the
-// exact restart decision can be exercised by native MT5 tests without placing
-// or modifying broker orders.
+// BEGIN INLINED MODULE: includes/Recovery/RecoveryStatePolicy.mqh
+//+------------------------------------------------------------------+
+//| RecoveryStatePolicy.mqh                                          |
+//| Pure state reconstruction from broker volume/SL evidence.        |
+//+------------------------------------------------------------------+
+#ifndef MIDAS_RECOVERY_STATE_POLICY_MQH
+#define MIDAS_RECOVERY_STATE_POLICY_MQH
+
+// already inlined once under include guard: includes/Execution/TradeStateMachine.mqh
+
 ENUM_TRADE_STATE MidasInferRecoveredPositionState(const double submittedVolume,
                                                    const double currentVolume,
                                                    const double entryPrice,
@@ -14431,6 +14438,9 @@ ENUM_TRADE_STATE MidasInferRecoveredPositionState(const double submittedVolume,
    return TS_FILLED;
   }
 
+#endif
+//+------------------------------------------------------------------+
+// END INLINED MODULE: includes/Recovery/RecoveryStatePolicy.mqh
 class CRecoveryEngine
   {
 private:
