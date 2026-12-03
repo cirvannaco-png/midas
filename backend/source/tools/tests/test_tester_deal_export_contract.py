@@ -144,3 +144,15 @@ def test_export_metadata_contains_deal_level_cashflow_totals():
     assert "deal_swap_total" in exporter
     assert "deal_fee_total" in exporter
     assert "deal_net_cashflow_total" in exporter
+
+
+def test_early_response_export_uses_same_unique_tester_run_identity():
+    ea = read_modular("MedisTouch_v2.8.source.mq5")
+    logger = read_modular("includes/Core/SignalLogger.mqh")
+    exporter = read_modular("includes/Execution/TesterDealExport.mqh")
+
+    assert "string RunId() const { return (m_enabled?m_runId:\"\"); }" in exporter
+    assert "g_logger.Init(_Symbol,InpSessionGMTOffsetOverride,g_testerDealExport.RunId());" in ea
+    assert 'm_earlyResponseFilename = "MedisTouch_EarlyResponse_v1_" + symbol + runSuffix + ".csv";' in logger
+    assert 'FileWrite(handle,"SignalID","RunID","DecisionID","PositionIdentifier"' in logger
+    assert "FileWrite(handle,signalId,m_earlyResponseRunId,(long)p.decisionId" in logger

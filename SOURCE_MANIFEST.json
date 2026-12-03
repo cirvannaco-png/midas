@@ -485,7 +485,7 @@
   "current_source_snapshot": {
     "repository": "cirvannaco-png/midas",
     "branch": "feat/broker-agnostic-tick-adaptation",
-    "commit": "d05a11802270b85a068188330f9d58bf10910f39",
+    "commit": "5eacd2479b0f4423374c483f4b271871c88deeb3",
     "root": "development/EA",
     "file_count": 102,
     "files": [
@@ -496,8 +496,8 @@
       },
       {
         "path": "development/EA/MedisTouch_v2.8.source.mq5",
-        "git_blob_sha": "93d435266b7c9b406e898b664f80da279ecfb402",
-        "size_bytes": 115522
+        "git_blob_sha": "6fde6e1cfe16522415537bc07a056ad109ca0ec2",
+        "size_bytes": 115549
       },
       {
         "path": "development/EA/includes/Analysis/Scoring.mqh",
@@ -561,8 +561,8 @@
       },
       {
         "path": "development/EA/includes/Core/SignalLogger.mqh",
-        "git_blob_sha": "18f3938d9be9db7a269dab670f575fbab562d75f",
-        "size_bytes": 29536
+        "git_blob_sha": "f69b980eaeaa1a56eed34bf2334e938d4b2fcccf",
+        "size_bytes": 29783
       },
       {
         "path": "development/EA/includes/Decision/DecisionEngine.mqh",
@@ -651,8 +651,8 @@
       },
       {
         "path": "development/EA/includes/Execution/TesterDealExport.mqh",
-        "git_blob_sha": "7e6ac588987027e640723aa98fef098625e6b576",
-        "size_bytes": 24394
+        "git_blob_sha": "1202225857bdf57c7fb13fe98f6a4a9095c2b986",
+        "size_bytes": 24453
       },
       {
         "path": "development/EA/includes/Execution/TradeStateMachine.mqh",

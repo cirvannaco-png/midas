@@ -477,6 +477,7 @@ public:
      }
 
    bool Enabled() const { return m_enabled; }
+   string RunId() const { return (m_enabled?m_runId:""); }
 
    void ObserveSpread(const string symbol)
      {
