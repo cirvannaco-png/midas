@@ -1883,7 +1883,7 @@ void OnTradeTransaction(const MqlTradeTransaction &trans,const MqlTradeRequest &
       double entrySwap=HistoryDealGetDouble(trans.deal,DEAL_SWAP);
       double entryFee=HistoryDealGetDouble(trans.deal,DEAL_FEE);
       if(decisionId>0)
-         g_tracker.MarkExecuted(decisionId,price,dealTime,volume,trans.deal,entryCommission,entrySwap,entryFee,true);
+         g_tracker.MarkExecuted(decisionId,price,dealTime,volume,trans.deal,entryCommission,entrySwap,entryFee,true,positionIdentifier);
 
       double loggedSL=0.0,loggedTP=0.0;
       if(g_broker.PositionTicketForIdentifier(_Symbol,positionIdentifier)>0 &&
