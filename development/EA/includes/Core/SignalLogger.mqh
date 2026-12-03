@@ -18,6 +18,8 @@ private:
    string            m_filename;
    string            m_outcomeFilename;
    string            m_smcFilename;
+   string            m_earlyResponseFilename;
+   bool              m_earlyResponseHeaderWritten;
    bool              m_smcHeaderWritten;
    bool              m_headerWritten;
    bool              m_outcomeHeaderWritten;
@@ -48,9 +50,10 @@ public:
    bool              LogOutcome(PendingSetup &p, string symbol, ENUM_TIMEFRAMES entryTF, string outcome,
                                 double exitPrice, ENUM_FILL_POLICY fillPolicy = FILL_CONSERVATIVE,
                                 datetime outcomeTime = 0);
+   bool              LogEarlyResponse(PendingSetup &p,string symbol,ENUM_TIMEFRAMES entryTF,string outcome,datetime outcomeTime);
   };
 //+------------------------------------------------------------------+
-CSignalLogger::CSignalLogger() : m_headerWritten(false), m_outcomeHeaderWritten(false), m_smcHeaderWritten(false), m_gmtOffsetOverrideHours(999) {}
+CSignalLogger::CSignalLogger() : m_headerWritten(false), m_outcomeHeaderWritten(false), m_smcHeaderWritten(false), m_earlyResponseHeaderWritten(false), m_gmtOffsetOverrideHours(999) {}
 //+------------------------------------------------------------------+
 void CSignalLogger::Init(string symbol, int gmtOffsetOverrideHours)
   {
@@ -60,6 +63,8 @@ void CSignalLogger::Init(string symbol, int gmtOffsetOverrideHours)
    // Version the outcome stream because the new OutcomeEpoch column is required by the
    // chronological evidence builder. Never append new-schema rows to a legacy header.
    m_outcomeFilename = "MedisTouch_Outcomes_v2_" + symbol + ".csv";
+   m_earlyResponseFilename = "MedisTouch_EarlyResponse_v1_" + symbol + ".csv";
+   m_earlyResponseHeaderWritten = FileIsExist(m_earlyResponseFilename);
    m_headerWritten = FileIsExist(m_filename);
    m_outcomeHeaderWritten = FileIsExist(m_outcomeFilename);
    m_gmtOffsetOverrideHours = gmtOffsetOverrideHours;
@@ -478,6 +483,47 @@ bool CSignalLogger::LogOutcome(PendingSetup &p, string symbol, ENUM_TIMEFRAMES e
    FileClose(handle);
    return true;
   }
+
+bool CSignalLogger::LogEarlyResponse(PendingSetup &p,string symbol,ENUM_TIMEFRAMES entryTF,string outcome,datetime outcomeTime)
+  {
+   int flags=FILE_CSV|FILE_READ|FILE_WRITE|FILE_SHARE_READ|FILE_ANSI;
+   int handle=FileOpen(m_earlyResponseFilename,flags,',');
+   if(handle==INVALID_HANDLE)
+     {
+      Print("MedisTouch SignalLogger: failed to open ",m_earlyResponseFilename," err=",GetLastError());
+      return false;
+     }
+   if(!m_earlyResponseHeaderWritten)
+     {
+      FileWrite(handle,"SignalID","DecisionID","PositionIdentifier","Symbol","EntryTF","Direction","Outcome",
+                "Strategy","Regime","Session","VolatilityRegime","EntryATR","EntryPrice","FillTime",
+                "BarsSinceFill","Response2Recorded","Response2State","Response2SignedATR","Response2MFEATR","Response2MAEATR",
+                "Response4Recorded","Response4State","Response4SignedATR","Response4MFEATR","Response4MAEATR",
+                "ResponseTelemetryComplete","ExcursionHistoryComplete","OutcomeEpoch");
+      m_earlyResponseHeaderWritten=true;
+     }
+   FileSeek(handle,0,SEEK_END);
+   string direction=(p.setup.type==ORDER_TYPE_BUY)?"BUY":"SELL";
+   string signalId=StringFormat("%s_%s_%d",symbol,direction,(long)p.setup.creation_time);
+   string atrText=(p.setup.reasons.atr_value>0.0?DoubleToString(p.setup.reasons.atr_value,8):"");
+   string entryText=(p.entryFillPrice>0.0?DoubleToString(p.entryFillPrice,_Digits):"");
+   FileWrite(handle,signalId,(long)p.decisionId,(long)p.positionIdentifier,symbol,EnumToString(entryTF),direction,outcome,
+             SelectedStrategyLabel(p.setup.reasons.selected_strategy),RegimeLabel(p.setup.reasons.regime),
+             EnumToString(p.setup.reasons.session),VolRegimeLabel(p.setup.reasons.vol_regime),atrText,entryText,
+             p.filled?TimeToString(p.fillTime,TIME_DATE|TIME_SECONDS):"",p.barsHeld,
+             p.response2Recorded?"Yes":"No",EnumToString(p.response2State),
+             p.response2Recorded?DoubleToString(p.response2SignedATR,6):"",
+             p.response2Recorded?DoubleToString(p.response2MFEATR,6):"",
+             p.response2Recorded?DoubleToString(p.response2MAEATR,6):"",
+             p.response4Recorded?"Yes":"No",EnumToString(p.response4State),
+             p.response4Recorded?DoubleToString(p.response4SignedATR,6):"",
+             p.response4Recorded?DoubleToString(p.response4MFEATR,6):"",
+             p.response4Recorded?DoubleToString(p.response4MAEATR,6):"",
+             p.earlyResponseTelemetryComplete?"Yes":"No",p.excursionHistoryComplete?"Yes":"No",(long)outcomeTime);
+   FileClose(handle);
+   return true;
+}
+//+------------------------------------------------------------------+
 bool CSignalLogger::LogSMCStructure(TradeSetup &setup, string symbol, ENUM_TIMEFRAMES entryTF)
   {
    if(setup.reasons.selected_strategy != STRATEGY_SMC || setup.creation_time <= 0) return false;
