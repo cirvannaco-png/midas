@@ -31,6 +31,18 @@ enum ENUM_SELECTED_STRATEGY { STRATEGY_NONE, STRATEGY_SMC, STRATEGY_MOMENTUM_BRE
 enum ENUM_SWEEP_GRADE { SWEEP_GRADE_NONE, SWEEP_GRADE_C, SWEEP_GRADE_B, SWEEP_GRADE_A };
 enum ENUM_EARLY_RESPONSE_STATE { ERS_UNAVAILABLE=0, ERS_NEUTRAL=1, ERS_STRONG=2, ERS_FAILED=3 };
 
+ENUM_EARLY_RESPONSE_STATE ClassifyEarlyResponse(const double signedATR,const double mfeATR,const double maeATR)
+  {
+   if(!MathIsValidNumber(signedATR) || !MathIsValidNumber(mfeATR) ||
+      !MathIsValidNumber(maeATR) || mfeATR<0.0 || maeATR<0.0)
+      return ERS_UNAVAILABLE;
+   if(signedATR<=-0.15 || maeATR>=mfeATR+0.15)
+      return ERS_FAILED;
+   if(signedATR>=0.15 && mfeATR>=0.8*maeATR)
+      return ERS_STRONG;
+   return ERS_NEUTRAL;
+  }
+
 struct ImpulseLeg { bool valid; datetime start_time; datetime end_time; int start_bar; int end_bar; int displacement_bar; double start_price; double end_price; bool bullish; double strength; };
 struct InducementResult { bool valid; bool impulseFound; bool internalStructureFound; bool sweepFound; bool bosConfirmed; double impulseScore; double structureScore; double sweepScore; double bosScore; double totalScore; ImpulseLeg leg; string reason; ENUM_SWEEP_GRADE sweepGrade; double sweepGradeScore; double bosStrength; int barsSinceSweep; int barsSinceBOS; double timeDecay; double bosClosePrice; int bosBarIndex; int sweepBarIndex; int displacementBarIndex; double sweepPoolPrice; };
 struct SMCStructuralValidation { ENUM_SMC_STRUCTURE_STATE state; bool structural_valid; bool htf_structure_valid; bool regime_applicable; bool liquidity_target_valid; bool sweep_valid; bool displacement_valid; bool bos_valid; bool fvg_causal; bool order_block_causal; bool htf_ob_present; bool premium_discount_valid; bool freshness_valid; bool invalidation_clear; double protected_level; double invalidation_level; int sweep_bar_index; int bos_bar_index; int displacement_bar_index; int entry_fvg_bar_index; int causal_ob_bar_index; string failure_reason; };
