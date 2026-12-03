@@ -65,7 +65,7 @@ Early exit reduced the 2025 loss by about half and reduced drawdown, but did not
 
 ### Full exit on failed response at bar two
 
-| Period | Management | Closed records | Wins / losses | Win rate | Net P&L | PF proxy | Max drawdown |
+| Period | Management | Closed records | Wins / losses | Win rate | Net P&L | Max drawdown |
 |---|---|---:|---:|---:|---:|---:|---:|
 | 2025 | Baseline | 387 | 165 / 222 | 42.6% | +$256.35 | $79.54 |
 | 2025 | Early exit | 388 | 135 / 252 | 34.8% | +$111.03 | $70.98 |
