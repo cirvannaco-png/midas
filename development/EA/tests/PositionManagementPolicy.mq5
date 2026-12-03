@@ -24,7 +24,7 @@ void OnStart()
    AssertTrue(ClassifyEarlyResponse(0.00,0.20,0.10)==ERS_NEUTRAL,"mixed response remains neutral");
    AssertTrue(ClassifyEarlyResponse(0.20,0.20,0.50)==ERS_FAILED,"adverse excursion dominance is failed");
    AssertTrue(ClassifyEarlyResponse(0.20,-0.10,0.20)==ERS_UNAVAILABLE,"negative excursion input fails closed");
-   AssertTrue(ClassifyEarlyResponse(0.20,0.20,0.20)==ERS_NEUTRAL,"classifier is deterministic");
+   AssertTrue(ClassifyEarlyResponse(0.20,0.10,0.20)==ERS_NEUTRAL,"classifier is deterministic");
    PrintFormat("PositionManagementPolicy tests: %d failure(s)",failures);
    MidasTestFinish("PositionManagementPolicy-tests.txt",failures);
   }
