@@ -48,9 +48,9 @@ def validate_github_oidc_claims(claims: dict[str, Any]) -> None:
     exp = claims.get("exp")
     issued_at = claims.get("iat")
     if isinstance(exp, bool) or not isinstance(exp, (int, float)):
-        raise ValueError("GitHub OIDC exp claim is missing or malformed")
+        raise TypeError("GitHub OIDC exp claim is missing or malformed")
     if isinstance(issued_at, bool) or not isinstance(issued_at, (int, float)):
-        raise ValueError("GitHub OIDC iat claim is missing or malformed")
+        raise TypeError("GitHub OIDC iat claim is missing or malformed")
     if exp <= issued_at or exp - issued_at > 600:
         raise ValueError("GitHub OIDC token lifetime is invalid or exceeds ten minutes")
 
