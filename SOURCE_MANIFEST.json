@@ -485,7 +485,7 @@
   "current_source_snapshot": {
     "repository": "cirvannaco-png/midas",
     "branch": "feat/broker-agnostic-tick-adaptation",
-    "commit": "05d653ed547f88a7f8bd7fb800a246c1edd2702a",
+    "commit": "d05a11802270b85a068188330f9d58bf10910f39",
     "root": "development/EA",
     "file_count": 102,
     "files": [
@@ -496,8 +496,8 @@
       },
       {
         "path": "development/EA/MedisTouch_v2.8.source.mq5",
-        "git_blob_sha": "328fa052126a2936e66e101649c54f1361551fb3",
-        "size_bytes": 115503
+        "git_blob_sha": "93d435266b7c9b406e898b664f80da279ecfb402",
+        "size_bytes": 115522
       },
       {
         "path": "development/EA/includes/Analysis/Scoring.mqh",
@@ -536,8 +536,8 @@
       },
       {
         "path": "development/EA/includes/Core/Config.mqh",
-        "git_blob_sha": "9a4cab793a6bc4ef6c2677fa61e6721c481817c6",
-        "size_bytes": 10262
+        "git_blob_sha": "be8a8c7d359c5adda0e9da7d8d79f88a8401f30b",
+        "size_bytes": 10730
       },
       {
         "path": "development/EA/includes/Core/NewsFilter.mqh",
@@ -561,8 +561,8 @@
       },
       {
         "path": "development/EA/includes/Core/SignalLogger.mqh",
-        "git_blob_sha": "4aa713700faf7fdb368df3cfe6b1cf636f79a96a",
-        "size_bytes": 26412
+        "git_blob_sha": "18f3938d9be9db7a269dab670f575fbab562d75f",
+        "size_bytes": 29536
       },
       {
         "path": "development/EA/includes/Decision/DecisionEngine.mqh",
@@ -636,8 +636,8 @@
       },
       {
         "path": "development/EA/includes/Execution/PositionManagementPolicy.mqh",
-        "git_blob_sha": "92f04e57a34fd6de06cfd42e876739bc3281c20e",
-        "size_bytes": 1109
+        "git_blob_sha": "75a88d63fcdc38bd2c1773c00a82c977ae04fb65",
+        "size_bytes": 1666
       },
       {
         "path": "development/EA/includes/Execution/PositionManager.mqh",
@@ -726,8 +726,8 @@
       },
       {
         "path": "development/EA/includes/Recovery/RecoveryEngine.mqh",
-        "git_blob_sha": "6ad67dd114a3dd961a9ed02fce4d13a630dfefc6",
-        "size_bytes": 7391
+        "git_blob_sha": "545932f1da454120d531b6a84988cd8acd53fa24",
+        "size_bytes": 7410
       },
       {
         "path": "development/EA/includes/Regime/RegimeDetector.mqh",
@@ -891,8 +891,8 @@
       },
       {
         "path": "development/EA/includes/Trading/OutcomeTrackerLive.mqh",
-        "git_blob_sha": "8a9be00ad2dc217e395ed6431603770ab2189d08",
-        "size_bytes": 36007
+        "git_blob_sha": "3b18416db81024c939d0409af09a19c89b46812a",
+        "size_bytes": 38462
       },
       {
         "path": "development/EA/includes/Trading/RiskEngine.mqh",
@@ -986,8 +986,8 @@
       },
       {
         "path": "development/EA/tests/PositionManagementPolicy.mq5",
-        "git_blob_sha": "fc41ebb21109384a13965d577784a4764d14e386",
-        "size_bytes": 1317
+        "git_blob_sha": "6feef80b6de8246cd50b0064f012074f92e5ffc4",
+        "size_bytes": 1940
       },
       {
         "path": "development/EA/tests/ProductionRuntimePreflight.mq5",
