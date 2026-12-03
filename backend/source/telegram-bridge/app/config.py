@@ -27,7 +27,7 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def _validate_bridge_api_key_alias(self):
-        """One credential must authenticate GitHub maintenance and bridge routes."""
+        """Keep the legacy EA bridge-key alias consistent; GitHub ops now use OIDC separately."""
         if self.BRIDGE_API_KEY and not secrets.compare_digest(self.SECRET_KEY, self.BRIDGE_API_KEY):
             raise ValueError("BRIDGE_API_KEY and SECRET_KEY must be identical when both are configured")
         return self
