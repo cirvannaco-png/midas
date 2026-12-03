@@ -1,7 +1,7 @@
 // MedisTouch v2.8 self-contained single-file production build
 // Package version: 1.0.0-rc.1
 // Upstream baseline: cirvannaco-png/Midas-touch2-@3622ed5a434c36f0c05ab9c9863d17b6fd743e9a
-// Staged EA source snapshot: cirvannaco-png/midas@0f56b48e871ec86685b65a251083959729738cd8
+// Staged EA source snapshot: cirvannaco-png/midas@d05a11802270b85a068188330f9d58bf10910f39
 // Modular source is preserved in MedisTouch_v2.8.source.mq5 and includes/.
 // Regenerate with: python scripts/build_single_file.py
 // Upload this one file to MQL5/Experts/; do not hand-edit it.
@@ -10602,7 +10602,7 @@ public:
             if(bar.low<p.mfePrice) p.mfePrice=bar.low;
             if(bar.high>p.maePrice) p.maePrice=bar.high;
            }
-         if(p.excursionHistoryComplete && p.setup.reasons.atr_value>0.0 &&
+         if(p.excursionHistoryComplete && p.positionIdentifier>0 && p.setup.reasons.atr_value>0.0 &&
             MathIsValidNumber(p.setup.reasons.atr_value))
            {
             double entryATR=p.setup.reasons.atr_value;
