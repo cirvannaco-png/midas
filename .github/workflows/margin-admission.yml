@@ -58,3 +58,5 @@ jobs:
           python -m pytest backend/source/telegram-bridge/tests/test_execution_control.py backend/source/telegram-bridge/tests/test_execution_margin_postgres.py -q
       - name: Run static margin protocol contract
         run: python -m pytest tests/research/test_margin_admission_contract.py -q
+      - name: Test production OIDC and origin security
+        run: python -m pytest backend/source/telegram-bridge/tests/test_github_oidc.py -q
