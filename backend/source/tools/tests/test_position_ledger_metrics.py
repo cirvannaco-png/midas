@@ -455,7 +455,7 @@ def test_position_metrics_report_chronological_win_and_loss_streaks():
     assert report["win_streak_count"] == 3
     assert report["loss_streak_count"] == 2
     assert report["win_streak_lengths"] == {"1": 1, "2": 1, "3": 1}
-    assert report["loss_streak_lengths"] == {"2": 1}
+    assert report["loss_streak_lengths"] == {"1": 1, "2": 1}
     assert report["current_streak_outcome"] == "win"
     assert report["current_streak_length"] == 1
     assert report["current_consecutive_wins"] == 1
