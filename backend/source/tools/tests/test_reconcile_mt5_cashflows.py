@@ -59,8 +59,8 @@ def test_incomplete_or_invalid_native_export_fails_closed(tmp_path, change, mess
 
 def test_csv_cashflow_mismatch_fails(tmp_path):
     metadata, deals, rows, totals = setup_bundle(tmp_path)
-    payload = json.loads(metadata.read_text()); payload["deal_commission_total"] -= 1
-    metadata.write_text(json.dumps(payload))
+    rows[0]["commission"] = "-2"
+    write_csv(deals, rows)
     with pytest.raises(ReconciliationError, match="cashflows do not reconcile"):
         reconcile(metadata, deals)
 
