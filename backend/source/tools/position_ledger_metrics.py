@@ -283,6 +283,58 @@ def wilson_interval(successes: int, trials: int, z: float = 1.959963984540054):
     }
 
 
+def _streak_diagnostics(positions):
+    """Summarize chronological completed-position win/loss runs; flats break a run."""
+    ordered = sorted(positions, key=lambda p: (p["closed_at"], p["position_id"]))
+    max_wins = max_losses = current_wins = current_losses = 0
+    win_streak_count = loss_streak_count = 0
+    win_streak_lengths = {}
+    loss_streak_lengths = {}
+    current_outcome = "none"
+    current_length = 0
+
+    def close_run(outcome, length):
+        if outcome == "win" and length:
+            win_streak_lengths[length] = win_streak_lengths.get(length, 0) + 1
+        elif outcome == "loss" and length:
+            loss_streak_lengths[length] = loss_streak_lengths.get(length, 0) + 1
+
+    for position in ordered:
+        pnl = position["net_pnl"]
+        outcome = "win" if pnl > EPS else "loss" if pnl < -EPS else "flat"
+        if outcome == current_outcome and outcome in {"win", "loss"}:
+            current_length += 1
+        else:
+            close_run(current_outcome, current_length)
+            current_outcome = outcome
+            current_length = 1 if outcome in {"win", "loss"} else 0
+        if outcome == "win":
+            current_wins = current_length
+            current_losses = 0
+            max_wins = max(max_wins, current_wins)
+        elif outcome == "loss":
+            current_losses = current_length
+            current_wins = 0
+            max_losses = max(max_losses, current_losses)
+        else:
+            current_wins = current_losses = 0
+    close_run(current_outcome, current_length)
+    win_streak_count = sum(win_streak_lengths.values())
+    loss_streak_count = sum(loss_streak_lengths.values())
+    return {
+        "max_consecutive_wins": max_wins,
+        "max_consecutive_losses": max_losses,
+        "win_streak_count": win_streak_count,
+        "loss_streak_count": loss_streak_count,
+        "win_streak_lengths": {str(k): win_streak_lengths[k] for k in sorted(win_streak_lengths)},
+        "loss_streak_lengths": {str(k): loss_streak_lengths[k] for k in sorted(loss_streak_lengths)},
+        "current_streak_outcome": current_outcome,
+        "current_streak_length": current_length,
+        "current_consecutive_wins": current_wins,
+        "current_consecutive_losses": current_losses,
+    }
+
+
 def calculate_metrics(positions, initial_balance=10000.0, ignored=None):
     if not math.isfinite(initial_balance) or initial_balance <= 0:
         raise LedgerError("initial balance must be finite and positive")
@@ -292,14 +344,7 @@ def calculate_metrics(positions, initial_balance=10000.0, ignored=None):
     gross_win = sum(p["net_pnl"] for p in wins)
     gross_loss = abs(sum(p["net_pnl"] for p in losses))
     pnl = sum(p["net_pnl"] for p in positions)
-    max_consecutive_losses = 0
-    current_consecutive_losses = 0
-    for position in positions:
-        if position["net_pnl"] < -EPS:
-            current_consecutive_losses += 1
-            max_consecutive_losses = max(max_consecutive_losses, current_consecutive_losses)
-        else:
-            current_consecutive_losses = 0
+    streaks = _streak_diagnostics(positions)
     balance, peak, max_dd, max_dd_pct = initial_balance, initial_balance, 0.0, 0.0
     equity = [{"time": None, "balance": initial_balance, "position_id": None}]
     for p in positions:
@@ -316,14 +361,7 @@ def calculate_metrics(positions, initial_balance=10000.0, ignored=None):
         lane_l = [p for p in rows if p["net_pnl"] < -EPS]
         lp = sum(p["net_pnl"] for p in lane_w)
         ll = abs(sum(p["net_pnl"] for p in lane_l))
-        lane_loss_streak = 0
-        lane_loss_streak_max = 0
-        for position in rows:
-            if position["net_pnl"] < -EPS:
-                lane_loss_streak += 1
-                lane_loss_streak_max = max(lane_loss_streak_max, lane_loss_streak)
-            else:
-                lane_loss_streak = 0
+        lane_streaks = _streak_diagnostics(rows)
         lane_r_w = [p["net_pnl"] / p["risk_cash"] for p in lane_w if p.get("risk_cash") and p["risk_cash"] > 0]
         lane_r_l = [-p["net_pnl"] / p["risk_cash"] for p in lane_l if p.get("risk_cash") and p["risk_cash"] > 0]
         lane_avg_win_r = sum(lane_r_w) / len(lane_r_w) if lane_r_w else None
@@ -339,7 +377,14 @@ def calculate_metrics(positions, initial_balance=10000.0, ignored=None):
             "average_win_R": round(lane_avg_win_r, 4) if lane_avg_win_r is not None else None,
             "average_loss_R_abs": round(lane_avg_loss_r, 4) if lane_avg_loss_r is not None else None,
             "payoff_ratio_R": round(lane_avg_win_r / lane_avg_loss_r, 4) if lane_avg_win_r is not None and lane_avg_loss_r is not None and lane_avg_loss_r > 0 else None,
-            "max_consecutive_losses": lane_loss_streak_max,
+            "max_consecutive_wins": lane_streaks["max_consecutive_wins"],
+            "max_consecutive_losses": lane_streaks["max_consecutive_losses"],
+            "win_streak_count": lane_streaks["win_streak_count"],
+            "loss_streak_count": lane_streaks["loss_streak_count"],
+            "win_streak_lengths": lane_streaks["win_streak_lengths"],
+            "loss_streak_lengths": lane_streaks["loss_streak_lengths"],
+            "current_streak_outcome": lane_streaks["current_streak_outcome"],
+            "current_streak_length": lane_streaks["current_streak_length"],
             "win_rate_pct_excluding_flats": round(100 * len(lane_w) / (len(lane_w) + len(lane_l)), 2) if lane_w or lane_l else None,
             "profit_factor": round(lp / ll, 4) if ll else (None if not lp else "no_losses"),
         }
@@ -420,7 +465,7 @@ def calculate_metrics(positions, initial_balance=10000.0, ignored=None):
         "positions_with_loss_risk_cash": len(loss_r_abs),
         "average_position_pnl": round(pnl / len(positions), 2) if positions else None,
         "net_expectancy_per_completed_position": round(pnl / len(positions), 4) if positions else None,
-        "max_consecutive_losses": max_consecutive_losses,
+        **streaks,
         "max_closed_position_drawdown_cash": round(max_dd, 2), "max_closed_position_drawdown_pct": round(max_dd_pct, 4),
         "average_realized_R": round(sum(r_values) / len(r_values), 4) if r_values else None,
         "positions_with_risk_cash": len(r_values),

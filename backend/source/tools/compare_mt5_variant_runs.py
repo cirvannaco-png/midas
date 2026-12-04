@@ -73,7 +73,7 @@ METRIC_KEYS = (
     "average_win", "average_loss", "average_win_R", "average_loss_R_abs",
     "payoff_ratio_R", "break_even_win_rate_pct_from_avg_R",
     "max_closed_position_drawdown_cash", "max_closed_position_drawdown_pct",
-    "average_realized_R", "max_consecutive_losses",
+    "average_realized_R", "max_consecutive_wins", "max_consecutive_losses",
 )
 
 

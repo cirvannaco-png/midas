@@ -432,3 +432,51 @@ def test_duplicate_native_deal_ids_are_rejected(tmp_path):
     )
     with pytest.raises(LedgerError, match="duplicate deal identifier"):
         read_deals(csv_path)
+
+
+
+def test_position_metrics_report_chronological_win_and_loss_streaks():
+    outcomes = [10.0, 5.0, -3.0, 7.0, 8.0, 9.0, 0.0, -4.0, -2.0, 6.0]
+    rows = []
+    for index, pnl in enumerate(outcomes):
+        position_id = 1000 + index
+        day = index + 1
+        rows.extend([
+            deal(position_id, f"2026-06-{day:02d}T09:00:00", "in", 1.0,
+                 risk_cash=100.0, lane="DUAL", row=2 * index + 2),
+            deal(position_id, f"2026-06-{day:02d}T10:00:00", "out", 1.0,
+                 profit=pnl, lane="DUAL", row=2 * index + 3),
+        ])
+    positions, ignored = reconstruct_positions(rows)
+    report = calculate_metrics(positions, 10000.0, ignored)
+
+    assert report["max_consecutive_wins"] == 3
+    assert report["max_consecutive_losses"] == 2
+    assert report["win_streak_count"] == 3
+    assert report["loss_streak_count"] == 2
+    assert report["win_streak_lengths"] == {"1": 1, "2": 1, "3": 1}
+    assert report["loss_streak_lengths"] == {"1": 1, "2": 1}
+    assert report["current_streak_outcome"] == "win"
+    assert report["current_streak_length"] == 1
+    assert report["current_consecutive_wins"] == 1
+    assert report["current_consecutive_losses"] == 0
+    assert report["by_lane"]["DUAL"]["max_consecutive_wins"] == 3
+    assert report["by_lane"]["DUAL"]["win_streak_lengths"] == {"1": 1, "2": 1, "3": 1}
+
+
+def test_position_streak_metrics_are_chronological_and_flats_break_runs():
+    rows = [
+        deal(1100, "2026-06-03T09:00:00", "in", 1.0, row=2),
+        deal(1100, "2026-06-03T10:00:00", "out", 1.0, profit=1.0, row=3),
+        deal(1101, "2026-06-01T09:00:00", "in", 1.0, row=4),
+        deal(1101, "2026-06-01T10:00:00", "out", 1.0, profit=1.0, row=5),
+        deal(1102, "2026-06-02T09:00:00", "in", 1.0, row=6),
+        deal(1102, "2026-06-02T10:00:00", "out", 1.0, profit=0.0, row=7),
+    ]
+    positions, ignored = reconstruct_positions(rows)
+    report = calculate_metrics(positions, 10000.0, ignored)
+    assert report["max_consecutive_wins"] == 1
+    assert report["win_streak_count"] == 2
+    assert report["win_streak_lengths"] == {"1": 2}
+    assert report["current_streak_outcome"] == "win"
+    assert report["current_streak_length"] == 1
