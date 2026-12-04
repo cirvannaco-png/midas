@@ -89,6 +89,6 @@ def test_metadata_net_cashflow_mismatch_fails_closed(tmp_path):
 
 def test_duplicate_normalized_csv_headers_fail_closed(tmp_path):
     metadata, deals, _, _ = setup_bundle(tmp_path)
-    deals.write_text("profit,Profit,commission,swap,fee\\n1,1,0,0,0\\n", encoding="utf-8")
+    deals.write_text("profit,Profit,commission,swap,fee\n1,1,0,0,0\n", encoding="utf-8")
     with pytest.raises(ReconciliationError, match="duplicate normalized headers"):
         reconcile(metadata, deals)
