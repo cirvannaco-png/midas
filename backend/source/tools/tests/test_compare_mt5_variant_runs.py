@@ -113,6 +113,14 @@ def test_matched_run_comparison_hashes_artifacts_and_reports_oos_deltas(tmp_path
     assert "payoff_ratio_R" in report["candidate_deltas_vs_baseline"]["strict_only"]["development_delta"]
     assert baseline["artifacts"]["report"]["sha256"]
     assert "locked_oos_delta" not in report["candidate_deltas_vs_baseline"]["strict_only"]
+    assert report["candidate_deltas_vs_baseline"]["strict_filter_dual_lane"]["trade_frequency"] == {
+        "baseline_positions_opened": 2,
+        "candidate_positions_opened": 2,
+        "delta_positions_opened": 0,
+        "non_decreased": True,
+    }
+    assert report["candidate_deltas_vs_baseline"]["strict_only"]["trade_frequency"]["non_decreased"] is True
+    assert summary["trade_frequency_gates"]["strict_only"] is True
 
 
 def test_mismatched_observed_context_is_rejected(tmp_path):
@@ -177,6 +185,10 @@ def test_empty_strict_only_run_is_reported_without_inventing_metrics(tmp_path):
     metrics = report["variants"]["strict_only"]["metrics"]["development"]
     assert metrics["completed_positions"] == 0
     assert metrics["net_expectancy_per_completed_position"] is None
+    report, summary = compare_manifest(manifest_path)
+    assert report["candidate_deltas_vs_baseline"]["strict_only"]["trade_frequency"]["candidate_positions_opened"] == 0
+    assert report["candidate_deltas_vs_baseline"]["strict_only"]["trade_frequency"]["non_decreased"] is False
+    assert summary["trade_frequency_gates"]["strict_only"] is False
 
 def test_lane_metrics_are_reported_separately(tmp_path):
     manifest = _make_manifest(tmp_path)
