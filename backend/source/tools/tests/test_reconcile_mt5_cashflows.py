@@ -18,7 +18,7 @@ def setup_bundle(tmp_path):
             "history_missing_deals":0, "deals_exported":2, "deals_file_written":True,
             "deal_profit_total":totals["profit"], "deal_commission_total":totals["commission"],
             "deal_swap_total":totals["swap"], "deal_fee_total":totals["fee"],
-            "deal_net_cashflow_total":sum(totals.values())
+            "deal_net_cashflow_total":sum(totals.values())}
     metadata = tmp_path / "metadata.json"; metadata.write_text(json.dumps(meta))
     return metadata, deals, rows, totals
 
