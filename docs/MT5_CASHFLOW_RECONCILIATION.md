@@ -36,3 +36,8 @@ This utility does not execute MT5, validate the tick archive, infer missing bala
 ## Regression test
 
 The repository CI runs `PYTHONPATH=backend/source python -m pytest backend/source/tools/tests/test_reconcile_mt5_cashflows.py -q`.
+
+
+## Additional integrity checks
+
+The current reconciler rejects duplicate normalized CSV headers, unexpected extra CSV columns, and metadata whose declared net cashflow does not equal the sum of profit, commission, swap, and fee. These checks prevent ambiguous exports or internally inconsistent metadata from passing the evidence gate.
