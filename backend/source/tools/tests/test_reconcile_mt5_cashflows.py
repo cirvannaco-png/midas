@@ -17,7 +17,8 @@ def setup_bundle(tmp_path):
     meta = {"export_status":"complete", "history_expected_deals":2, "history_recorded_deals":2,
             "history_missing_deals":0, "deals_exported":2, "deals_file_written":True,
             "deal_profit_total":totals["profit"], "deal_commission_total":totals["commission"],
-            "deal_swap_total":totals["swap"], "deal_fee_total":totals["fee"]}
+            "deal_swap_total":totals["swap"], "deal_fee_total":totals["fee"],
+            "deal_net_cashflow_total":sum(totals.values())}
     metadata = tmp_path / "metadata.json"; metadata.write_text(json.dumps(meta))
     return metadata, deals, rows, totals
 
@@ -58,8 +59,8 @@ def test_incomplete_or_invalid_native_export_fails_closed(tmp_path, change, mess
 
 def test_csv_cashflow_mismatch_fails(tmp_path):
     metadata, deals, rows, totals = setup_bundle(tmp_path)
-    payload = json.loads(metadata.read_text()); payload["deal_commission_total"] -= 1
-    metadata.write_text(json.dumps(payload))
+    rows[0]["commission"] = "-2"
+    write_csv(deals, rows)
     with pytest.raises(ReconciliationError, match="cashflows do not reconcile"):
         reconcile(metadata, deals)
 
@@ -75,3 +76,19 @@ def test_broker_summary_without_broker_deals_fails(tmp_path):
     statement = tmp_path / "broker-summary.json"; summary(statement, totals)
     with pytest.raises(ReconciliationError, match="requires broker_deals"):
         reconcile(metadata, deals, broker_summary=statement)
+
+
+def test_metadata_net_cashflow_mismatch_fails_closed(tmp_path):
+    metadata, deals, _, _ = setup_bundle(tmp_path)
+    payload = json.loads(metadata.read_text())
+    payload["deal_net_cashflow_total"] += 1.0
+    metadata.write_text(json.dumps(payload))
+    with pytest.raises(ReconciliationError, match="metadata net cashflow does not equal"):
+        reconcile(metadata, deals)
+
+
+def test_duplicate_normalized_csv_headers_fail_closed(tmp_path):
+    metadata, deals, _, _ = setup_bundle(tmp_path)
+    deals.write_text("profit,Profit,commission,swap,fee\\n1,1,0,0,0\\n", encoding="utf-8")
+    with pytest.raises(ReconciliationError, match="duplicate normalized headers"):
+        reconcile(metadata, deals)

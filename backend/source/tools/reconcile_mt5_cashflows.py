@@ -44,7 +44,12 @@ def _csv_totals(path: Path, label: str) -> tuple[dict[str, float], int]:
     with stream:
         reader = csv.DictReader(stream)
         if not reader.fieldnames: raise ReconciliationError(f"{label} CSV has no header")
-        normalized = {"".join(c.lower() for c in h if c.isalnum()): h for h in reader.fieldnames}
+        normalized = {}
+        for header in reader.fieldnames:
+            key = "".join(c.lower() for c in header if c.isalnum())
+            if not key or key in normalized:
+                raise ReconciliationError(f"{label} CSV has empty or duplicate normalized headers")
+            normalized[key] = header
         columns = {}
         for field, aliases in ALIASES.items():
             found = next((normalized[a] for a in aliases if a in normalized), None)
@@ -52,6 +57,8 @@ def _csv_totals(path: Path, label: str) -> tuple[dict[str, float], int]:
             columns[field] = found
         totals = {field: 0.0 for field in FIELDS}; count = 0
         for line, row in enumerate(reader, 2):
+            if None in row and any(value not in (None, "") for value in row[None]):
+                raise ReconciliationError(f"{label} CSV row {line} has unexpected extra columns")
             for field, column in columns.items():
                 raw = row.get(column)
                 if raw is None or not raw.strip(): raise ReconciliationError(f"{label} CSV row {line} has blank {field}")
@@ -71,8 +78,12 @@ def _validate_export(metadata: dict, count: int) -> None:
     if metadata["deals_exported"] != metadata["history_recorded_deals"] or count != metadata["deals_exported"]:
         raise ReconciliationError("CSV deal count does not match complete native history")
     if metadata.get("deals_file_written") is not True: raise ReconciliationError("metadata says deals_file_written is false")
-    for key in META_FIELDS.values():
+    for key in (*META_FIELDS.values(), "deal_net_cashflow_total"):
         if key not in metadata: raise ReconciliationError(f"metadata missing cashflow total {key}")
+    declared = {field: _finite(metadata[key], f"metadata {key}") for field, key in META_FIELDS.items()}
+    declared_net = _finite(metadata["deal_net_cashflow_total"], "metadata deal_net_cashflow_total")
+    if not math.isclose(sum(declared.values()), declared_net, rel_tol=0.0, abs_tol=0.01):
+        raise ReconciliationError("metadata net cashflow does not equal component totals")
 
 def _compare_totals(actual: dict[str, float], expected: dict[str, float], label: str, tolerance: float) -> dict:
     result = {}; failed = []
