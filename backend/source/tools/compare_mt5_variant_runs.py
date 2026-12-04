@@ -475,11 +475,19 @@ def compare_manifest(manifest_path: str | Path) -> tuple[dict[str, Any], dict[st
     for role in ROLES:
         if role == "baseline_dual_lane":
             continue
+        baseline_opened = baseline["ledger_diagnostics"]["positions_opened_in_development"]
+        candidate_opened = loaded[role]["ledger_diagnostics"]["positions_opened_in_development"]
         comparisons[role] = {
             "versus": "baseline_dual_lane",
             "development_delta": _metric_delta(
                 loaded[role]["metrics"]["development"], baseline["metrics"]["development"]
             ),
+            "trade_frequency": {
+                "baseline_positions_opened": baseline_opened,
+                "candidate_positions_opened": candidate_opened,
+                "delta_positions_opened": candidate_opened - baseline_opened,
+                "non_decreased": candidate_opened >= baseline_opened,
+            },
         }
 
     payload = {
@@ -512,6 +520,10 @@ def compare_manifest(manifest_path: str | Path) -> tuple[dict[str, Any], dict[st
         "no_mt5_run_performed_by_this_tool": True,
         "no_statistical_significance_claimed": True,
         "promotion_recommendation": None,
+        "trade_frequency_gates": {
+            role: comparison["trade_frequency"]["non_decreased"]
+            for role, comparison in comparisons.items()
+        },
     }
     return payload, summary
 
