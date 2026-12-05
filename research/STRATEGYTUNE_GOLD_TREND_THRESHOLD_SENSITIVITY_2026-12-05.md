@@ -4,7 +4,7 @@ Status: **research only; no native EA source, execution defaults, risk controls,
 
 ## Decision
 
-The 0.40 ATR trend-regime threshold is a candidate for further validation, not an approved production setting. It produced a marginally better Q4 2026 result than the 0.45 default, while the unrestricted continuation variant increased trade count substantially but materially worsened profit factor and drawdown. The threshold comparison is a single-period sensitivity test and is not independent evidence.
+The 0.40 ATR trend-regime threshold is a promising research candidate, not an approved production setting. Its five-fold retrospective sensitivity results improve on the 0.45 default in pooled metrics, but Q1 remains negative and the threshold was selected after inspecting Q4 2026. It produced a marginally better Q4 2026 result than the 0.45 default, while the unrestricted continuation variant increased trade count substantially but materially worsened profit factor and drawdown. The threshold comparison is a single-period sensitivity test and is not independent evidence.
 
 Do not port this StrategyTune candidate into the live EA yet. Any trading logic ultimately used by Midas must be incorporated into the canonical self-contained `development/EA/MedisTouch_v2.8.mq5` build and regenerated from the modular source. No StrategyTune or LONA Python strategy is a production EA artifact.
 
@@ -54,6 +54,28 @@ All rows below use the same IC Markets Gold M15 window, 2026-10-01 through 2026-
 The 0.40 result is only marginally ahead of 0.45. The 0.35 setting added 13% more positions than 0.45 but reduced PF and increased drawdown. Disabling the continuation trend gate added 82% more positions than the 0.45 setting, but win rate fell by 8 percentage points, PF nearly halved, and closed-position drawdown more than doubled. The transition-only variant traded too infrequently to satisfy the frequency objective.
 
 These thresholds were evaluated after observing this period; the Q4 sensitivity table is exploratory and must not be treated as an unbiased parameter-selection exercise.
+
+
+## 0.40 threshold cross-fold follow-up
+
+After the Q4 sensitivity screen, the 0.40 threshold was rerun on the four earlier chronological folds using the same candidate, instrument, timeframe, $1,500 independent starting balance, and both directions enabled. This is a retrospective sensitivity comparison, not a clean independent holdout: the threshold was selected after inspecting Q4 2026.
+
+| Fold | Completed positions | Wins / losses | Position win rate | Net P&L | PF | Max closed-position drawdown |
+|---|---:|---:|---:|---:|---:|---:|
+| 2025 Q4 | 45 | 35 / 10 | 77.8% | +$2.20 | 1.176 | $3.48 |
+| 2026 Q1 | 7 | 4 / 3 | 57.1% | -$2.47 | 0.362 | $3.48 |
+| 2026 Q2 | 22 | 18 / 4 | 81.8% | +$3.22 | 1.641 | $2.13 |
+| 2026 Q3 | 40 | 34 / 6 | 85.0% | +$9.36 | 2.198 | $1.80 |
+| 2026 Q4 partial | 39 | 36 / 3 | 92.3% | +$8.56 | 3.073 | $3.75 |
+| **Pooled descriptive total** | **153** | **127 / 26** | **83.0%** | **+$20.87** | **1.626** | **Not pooled** |
+
+For the same five periods, the 0.45 default had 138 positions, 113 wins / 25 losses, 81.9% win rate, +$11.78 pooled P&L and PF 1.367. The 0.40 setting therefore added 15 completed positions (+10.9%) and improved the pooled descriptive metrics. This is encouraging, but the Q1 fold remained materially negative (57.1%, -$2.47, PF 0.362), and the 0.40 threshold was selected after viewing the later Q4 period. These numbers are not a forward validation and do not satisfy the 87% objective.
+
+Direction split for 0.40 across the five folds:
+- Long: 90 positions, 70 wins / 20 losses, +$0.58.
+- Short: 63 positions, 57 wins / 6 losses, +$20.29.
+
+BUY and SELL remain enabled. The pooled short-side advantage is strong enough to investigate by regime, but not to justify a permanent long-side ban. The Q1 loss and the fact that the 0.40 parameter was selected post hoc prevent promotion.
 
 ## Entry outcome diagnostics — continuation frequency lab
 
