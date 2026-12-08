@@ -22,8 +22,11 @@ def setup_bundle(tmp_path):
     metadata = tmp_path / "metadata.json"; metadata.write_text(json.dumps(meta))
     return metadata, deals, rows, totals
 
-def summary(path, totals):
-    path.write_text(json.dumps({**totals, "net_cashflow":sum(totals.values())}))
+def summary(path, totals, deal_count=None):
+    payload = {**totals, "net_cashflow":sum(totals.values())}
+    if deal_count is not None:
+        payload["deal_count"] = deal_count
+    path.write_text(json.dumps(payload))
 
 def test_tester_metadata_and_report_reconcile(tmp_path):
     metadata, deals, rows, totals = setup_bundle(tmp_path)
@@ -39,9 +42,10 @@ def test_broker_statement_is_reconciled_separately_and_delta_is_not_forced_zero(
     broker_rows = [dict(profit="10", commission="-1.5", swap="-0.2", fee="-0.1")]
     write_csv(broker, broker_rows)
     broker_totals = {k: sum(float(r[k]) for r in broker_rows) for k in FIELDS}
-    statement = tmp_path / "broker-summary.json"; summary(statement, broker_totals)
+    statement = tmp_path / "broker-summary.json"; summary(statement, broker_totals, deal_count=len(broker_rows))
     result = reconcile(metadata, deals, broker_deals=broker, broker_summary=statement)
     assert result["broker_statement_vs_summary"]["net_cashflow"]["matches"]
+    assert result["broker_statement_completeness"] == "deal_count_and_cashflows_verified"
     assert result["tester_vs_broker_net_delta"] != 0
     assert result["tester_vs_broker_interpretation"] == "diagnostic_only_execution_conditions_may_differ"
 
@@ -92,3 +96,32 @@ def test_duplicate_normalized_csv_headers_fail_closed(tmp_path):
     deals.write_text("profit,Profit,commission,swap,fee\n1,1,0,0,0\n", encoding="utf-8")
     with pytest.raises(ReconciliationError, match="duplicate normalized headers"):
         reconcile(metadata, deals)
+
+def test_broker_statement_without_summary_is_explicitly_unverified(tmp_path):
+    metadata, deals, _, _ = setup_bundle(tmp_path)
+    broker = tmp_path / "broker.csv"
+    write_csv(broker, [dict(profit="10", commission="-1", swap="-0.2", fee="-0.1")])
+    result = reconcile(metadata, deals, broker_deals=broker)
+    assert result["broker_statement_completeness"] == "unverified_no_independent_summary"
+
+
+def test_broker_summary_without_deal_count_does_not_claim_completeness(tmp_path):
+    metadata, deals, _, _ = setup_bundle(tmp_path)
+    broker = tmp_path / "broker.csv"
+    rows = [dict(profit="10", commission="-1", swap="-0.2", fee="-0.1")]
+    write_csv(broker, rows)
+    totals = {k: sum(float(r[k]) for r in rows) for k in FIELDS}
+    statement = tmp_path / "broker-summary.json"; summary(statement, totals)
+    result = reconcile(metadata, deals, broker_deals=broker, broker_summary=statement)
+    assert result["broker_statement_completeness"] == "cashflows_match_but_deal_count_unverified"
+
+
+def test_broker_statement_deal_count_mismatch_fails_closed(tmp_path):
+    metadata, deals, _, _ = setup_bundle(tmp_path)
+    broker = tmp_path / "broker.csv"
+    rows = [dict(profit="10", commission="-1", swap="-0.2", fee="-0.1")]
+    write_csv(broker, rows)
+    totals = {k: sum(float(r[k]) for r in rows) for k in FIELDS}
+    statement = tmp_path / "broker-summary.json"; summary(statement, totals, deal_count=2)
+    with pytest.raises(ReconciliationError, match="deal count does not match summary"):
+        reconcile(metadata, deals, broker_deals=broker, broker_summary=statement)
