@@ -107,6 +107,14 @@ def _summary_totals(payload: dict, label: str) -> dict[str, float]:
         raise ReconciliationError(f"{label} summary net_cashflow does not equal component totals")
     return totals
 
+def _summary_deal_count(payload: dict, label: str) -> int | None:
+    if "deal_count" not in payload:
+        return None
+    value = payload["deal_count"]
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        raise ReconciliationError(f"{label} deal_count must be a non-negative integer")
+    return value
+
 def reconcile(metadata_path: Path, deals_path: Path, *, tester_summary: Path | None = None,
               broker_deals: Path | None = None, broker_summary: Path | None = None,
               tolerance: float = 0.01) -> dict:
@@ -124,8 +132,20 @@ def reconcile(metadata_path: Path, deals_path: Path, *, tester_summary: Path | N
         broker, broker_count = _csv_totals(broker_deals, "broker statement deals")
         report["broker_deal_count"] = broker_count
         if broker_summary:
-            expected = _summary_totals(_read_json(broker_summary, "broker summary"), "broker summary")
+            broker_payload = _read_json(broker_summary, "broker summary")
+            expected = _summary_totals(broker_payload, "broker summary")
             report["broker_statement_vs_summary"] = _compare_totals(broker, expected, "broker statement vs broker summary", tolerance)
+            expected_count = _summary_deal_count(broker_payload, "broker summary")
+            if expected_count is None:
+                report["broker_statement_completeness"] = "cashflows_match_but_deal_count_unverified"
+            else:
+                if broker_count != expected_count:
+                    raise ReconciliationError(
+                        f"broker statement deal count does not match summary: {broker_count} != {expected_count}"
+                    )
+                report["broker_statement_completeness"] = "deal_count_and_cashflows_verified"
+        else:
+            report["broker_statement_completeness"] = "unverified_no_independent_summary"
         report["tester_vs_broker_delta"] = {field: tester[field] - broker[field] for field in FIELDS}
         report["tester_vs_broker_net_delta"] = sum(tester.values()) - sum(broker.values())
         report["tester_vs_broker_interpretation"] = "diagnostic_only_execution_conditions_may_differ"
