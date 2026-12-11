@@ -891,8 +891,8 @@
       },
       {
         "path": "development/EA/includes/Trading/RiskEngine.mqh",
-        "git_blob_sha": "39ca6bbb440a52e28b75664ff9c402b3b4405c10",
-        "size_bytes": 9369
+        "git_blob_sha": "8f857fd501e5bce3138e01353257ada9c34647d2",
+        "size_bytes": 9368
       },
       {
         "path": "development/EA/includes/Trading/StrategySetupBuilders.mqh",
