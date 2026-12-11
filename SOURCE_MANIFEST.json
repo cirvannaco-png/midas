@@ -6,6 +6,16 @@
   "entrypoint": "EA/MedisTouch_v2.8.source.mq5",
   "files": [
     {
+      "path": "EA/MedisTouch_Indicator_v2.8.mq5",
+      "git_blob_sha": "27eb4b95df3d8e58ab86300e02ab386da2836af1",
+      "size_bytes": 15553
+    },
+    {
+      "path": "EA/MedisTouch_v2.8.mq5",
+      "git_blob_sha": "f550b288676ed7fa4a275917a64d644b4ffeaa98",
+      "size_bytes": 99605
+    },
+    {
       "path": "EA/includes/Analysis/Scoring.mqh",
       "git_blob_sha": "589618f324666c242e5982f30271fd959791241b",
       "size_bytes": 58341
@@ -266,14 +276,14 @@
       "size_bytes": 8538
     },
     {
-      "path": "EA/includes/SmartMoney/FibonacciEngine.mqh",
-      "git_blob_sha": "74df9e8c41352e1c43ad99d83e1aa0992b367380",
-      "size_bytes": 8793
-    },
-    {
       "path": "EA/includes/SmartMoney/FVG.mqh",
       "git_blob_sha": "7bc8caeaa1ba42697c4c011408d50782bc6d3a5c",
       "size_bytes": 5668
+    },
+    {
+      "path": "EA/includes/SmartMoney/FibonacciEngine.mqh",
+      "git_blob_sha": "74df9e8c41352e1c43ad99d83e1aa0992b367380",
+      "size_bytes": 8793
     },
     {
       "path": "EA/includes/SmartMoney/Inducement.mqh",
@@ -387,8 +397,8 @@
     },
     {
       "path": "EA/includes/Trading/RiskEngine.mqh",
-      "git_blob_sha": "39ca6bbb440a52e28b75664ff9c402b3b4405c10",
-      "size_bytes": 9369
+      "git_blob_sha": "b73d4666677e2896130b7c63ae2b95906be38a40",
+      "size_bytes": 9272
     },
     {
       "path": "EA/includes/Trading/StrategySetupBuilders.mqh",
@@ -431,21 +441,6 @@
       "size_bytes": 1047
     },
     {
-      "path": "EA/MedisTouch_Indicator_v2.8.mq5",
-      "git_blob_sha": "27eb4b95df3d8e58ab86300e02ab386da2836af1",
-      "size_bytes": 15553
-    },
-    {
-      "path": "EA/MedisTouch_v2.8.mq5",
-      "git_blob_sha": "f4dfb6297ed8a92921d49bd69502d0574f01b376",
-      "size_bytes": 844329
-    },
-    {
-      "path": "EA/MedisTouch_v2.8.source.mq5",
-      "git_blob_sha": "3d80cd11a0b7263f487e37a7f491d3b6d1266b46",
-      "size_bytes": 118206
-    },
-    {
       "path": "EA/tests/AccountRiskProfilePolicy.mq5",
       "git_blob_sha": "3e1de3a897f5746d1552fe799674a38096ee7872",
       "size_bytes": 6291
@@ -464,11 +459,6 @@
       "path": "EA/tests/DynamicStopEngine.mq5",
       "git_blob_sha": "4ad59767bbd3fa7a7030fccaad1ae383d624af8c",
       "size_bytes": 8333
-    },
-    {
-      "path": "EA/tests/MinimumRewardRiskPolicy.mq5",
-      "git_blob_sha": "90f9b4d32ce9b18d4a6c762b5206a4b44732d40e",
-      "size_bytes": 1377
     },
     {
       "path": "EA/tests/OpposingPositionPolicy.mq5",
@@ -497,7 +487,7 @@
     "branch": "fix/remove-stale-preflight-origin-20261203",
     "commit": "009acdd4a294fe908aa990e2f19e2939d34526ef",
     "root": "development/EA",
-    "file_count": 104,
+    "file_count": 105,
     "files": [
       {
         "path": "development/EA/includes/Analysis/Scoring.mqh",
@@ -901,8 +891,8 @@
       },
       {
         "path": "development/EA/includes/Trading/RiskEngine.mqh",
-        "git_blob_sha": "b73d4666677e2896130b7c63ae2b95906be38a40",
-        "size_bytes": 9272
+        "git_blob_sha": "39ca6bbb440a52e28b75664ff9c402b3b4405c10",
+        "size_bytes": 9369
       },
       {
         "path": "development/EA/includes/Trading/StrategySetupBuilders.mqh",
@@ -951,8 +941,8 @@
       },
       {
         "path": "development/EA/MedisTouch_v2.8.source.mq5",
-        "git_blob_sha": "1344c14d1448266ef6827c46193d3c6028b4e21a",
-        "size_bytes": 118180
+        "git_blob_sha": "3d80cd11a0b7263f487e37a7f491d3b6d1266b46",
+        "size_bytes": 118206
       },
       {
         "path": "development/EA/tests/AccountRiskProfilePolicy.mq5",
@@ -993,6 +983,11 @@
         "path": "development/EA/tests/FreshSweepAdditiveRouter.mq5",
         "git_blob_sha": "469e715682e55c9f72efc61cf25ddf436ad5a0f2",
         "size_bytes": 5962
+      },
+      {
+        "path": "development/EA/tests/MinimumRewardRiskPolicy.mq5",
+        "git_blob_sha": "90f9b4d32ce9b18d4a6c762b5206a4b44732d40e",
+        "size_bytes": 1377
       },
       {
         "path": "development/EA/tests/OpposingPositionPolicy.mq5",
