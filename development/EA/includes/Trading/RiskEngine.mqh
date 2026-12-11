@@ -186,7 +186,8 @@ bool CRiskEngine::ValidateSetupAtEntry(const TradeSetup &setup,double entry,doub
      }
 
    double slDist=MathAbs(entry-sl);
-   double tpDist=MathAbs(tp1-entry);
+   // The minimum R:R applies to the final target; TP1/TP2 can remain partial exits.
+   double tpDist=MathAbs(setup.final_tp-entry);
    if(slDist<=0.0 || tpDist/slDist<minRR)
       return false;
 

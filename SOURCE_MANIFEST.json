@@ -487,7 +487,7 @@
     "branch": "fix/remove-stale-preflight-origin-20261203",
     "commit": "009acdd4a294fe908aa990e2f19e2939d34526ef",
     "root": "development/EA",
-    "file_count": 104,
+    "file_count": 105,
     "files": [
       {
         "path": "development/EA/includes/Analysis/Scoring.mqh",
@@ -891,8 +891,8 @@
       },
       {
         "path": "development/EA/includes/Trading/RiskEngine.mqh",
-        "git_blob_sha": "b73d4666677e2896130b7c63ae2b95906be38a40",
-        "size_bytes": 9272
+        "git_blob_sha": "8f857fd501e5bce3138e01353257ada9c34647d2",
+        "size_bytes": 9368
       },
       {
         "path": "development/EA/includes/Trading/StrategySetupBuilders.mqh",
@@ -941,8 +941,8 @@
       },
       {
         "path": "development/EA/MedisTouch_v2.8.source.mq5",
-        "git_blob_sha": "1344c14d1448266ef6827c46193d3c6028b4e21a",
-        "size_bytes": 118180
+        "git_blob_sha": "3d80cd11a0b7263f487e37a7f491d3b6d1266b46",
+        "size_bytes": 118206
       },
       {
         "path": "development/EA/tests/AccountRiskProfilePolicy.mq5",
@@ -983,6 +983,11 @@
         "path": "development/EA/tests/FreshSweepAdditiveRouter.mq5",
         "git_blob_sha": "469e715682e55c9f72efc61cf25ddf436ad5a0f2",
         "size_bytes": 5962
+      },
+      {
+        "path": "development/EA/tests/MinimumRewardRiskPolicy.mq5",
+        "git_blob_sha": "90f9b4d32ce9b18d4a6c762b5206a4b44732d40e",
+        "size_bytes": 1377
       },
       {
         "path": "development/EA/tests/OpposingPositionPolicy.mq5",
