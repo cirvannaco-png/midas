@@ -59,7 +59,7 @@ input double InpFVGMinSizeATR=0.1;
 input group "Liquidity"
 input double InpInternalLiqThresholdATR=0.2;
 input group "Risk (setup validation)"
-input double InpMinRiskReward=2.5;
+input double InpMinRiskReward=1.5;
 input double InpMaxSLDistanceATR=1.5;
 input double InpSLBufferATR=0.25;
 input double InpMinStopSpreadMult=3.0;
@@ -271,7 +271,7 @@ input bool InpEnableProgressiveDailyLossDeRisk=false; // Enable only after match
 input group "On-chart Trade Control"
 input bool InpShowTradeControlPanel=true;
 input double InpManualStopATR=1.25;          // ATR distance used by BUY/SELL buttons
-input double InpManualRiskReward=2.8;       // Final TP R multiple; keep at least 0.3R above InpMinRiskReward
+input double InpManualRiskReward=2.0;       // Final TP R multiple; keep at least 0.3R above InpMinRiskReward
 input bool InpUseCustomTradingSessions=false; // optional extra gate based on broker-server time
 input bool InpSession1Enabled=true;
 input string InpSession1Start="07:00";
