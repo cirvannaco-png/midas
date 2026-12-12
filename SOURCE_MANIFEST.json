@@ -892,7 +892,7 @@
       {
         "path": "development/EA/includes/Trading/RiskEngine.mqh",
         "git_blob_sha": "ba8ab3a033f43f1c18f83cde4f3e66f5e7b9a71a",
-        "size_bytes": null
+        "size_bytes": 9754
       },
       {
         "path": "development/EA/includes/Trading/StrategySetupBuilders.mqh",
@@ -987,7 +987,7 @@
       {
         "path": "development/EA/tests/MinimumRewardRiskPolicy.mq5",
         "git_blob_sha": "8a99485889930b9e89bbf4a1b74f4563623584d6",
-        "size_bytes": null
+        "size_bytes": 3277
       },
       {
         "path": "development/EA/tests/OpposingPositionPolicy.mq5",
