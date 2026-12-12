@@ -8948,13 +8948,23 @@ bool CRiskEngine::ValidateSetupAtEntry(const TradeSetup &setup,double entry,doub
      {
       if(!(sl<entry && tp1>entry)) return false;
       if(setup.tp2>0.0 && setup.tp2<=entry) return false;
-      if(setup.final_tp>0.0 && setup.final_tp<=entry) return false;
+      if(setup.final_tp<=entry) return false;
+
+      // Partial exits must be strictly ordered before the final target.
+      if(!(tp1<setup.final_tp)) return false;
+      if(setup.tp2>0.0 && !(tp1<setup.tp2 && setup.tp2<setup.final_tp))
+         return false;
      }
    else
      {
       if(!(sl>entry && tp1<entry)) return false;
       if(setup.tp2>0.0 && setup.tp2>=entry) return false;
-      if(setup.final_tp>0.0 && setup.final_tp>=entry) return false;
+      if(setup.final_tp>=entry) return false;
+
+      // Partial exits must be strictly ordered before the final target.
+      if(!(tp1>setup.final_tp)) return false;
+      if(setup.tp2>0.0 && !(tp1>setup.tp2 && setup.tp2>setup.final_tp))
+         return false;
      }
 
    double slDist=MathAbs(entry-sl);
