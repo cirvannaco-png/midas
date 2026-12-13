@@ -132,8 +132,8 @@ def read_position_labels(path: Path) -> dict[str, dict]:
                     target["stop_distance_volume"] += volume
     output = {}
     for pid, item in grouped.items():
-        direction_conflict = len(item["directions"]) > 1
-        session_conflict = len(item["sessions"]) > 1
+        direction_conflict = len(item["directions"]) > 1 or "CONFLICT" in item["directions"]
+        session_conflict = len(item["sessions"]) > 1 or "CONFLICT" in item["sessions"]
         stop_conflict = len(item["stop_prices"]) > 1
         weighted_stop_distance = (
             item["stop_distance_volume_sum"] / item["stop_distance_volume"]
@@ -332,8 +332,12 @@ def main() -> int:
         open_ids = read_open_ids(args.open_positions)
         positions, ignored = reconstruct_positions(deals, open_ids)
         labels = read_position_labels(args.deals)
-        cash_per_point = metadata.get("cash_per_point_per_lot")
-        cash_per_point = float(cash_per_point) if cash_per_point is not None else 0.0
+        cash_per_point_raw = metadata.get("cash_per_point_per_lot")
+        if isinstance(cash_per_point_raw, bool):
+            raise AttributionError("cash_per_point_per_lot must be a finite non-negative number")
+        cash_per_point = float(cash_per_point_raw) if cash_per_point_raw is not None else 0.0
+        if not math.isfinite(cash_per_point) or cash_per_point < 0.0:
+            raise AttributionError("cash_per_point_per_lot must be a finite non-negative number")
         outcomes = read_decision_outcomes(args.outcomes)
         if not outcomes:
             raise AttributionError("outcome CSV contains no filled decision rows")
@@ -356,8 +360,9 @@ def main() -> int:
         for position in positions:
             pid = position["position_id"]
             position.update(labels.get(pid, {}))
-            if position.get("attribution_conflict"):
-                raise AttributionError(f"completed position {pid}: conflicting direction, session or initial-stop attribution")
+            if (position.get("attribution_conflict") or position.get("strategy") == "CONFLICT"
+                    or position.get("regime") == "CONFLICT"):
+                raise AttributionError(f"completed position {pid}: conflicting direction, session, strategy, regime or initial-stop attribution")
             if position.get("spread_observation_complete") and cash_per_point > 0.0:
                 position["estimated_embedded_spread_cost_cash"] = round(
                     0.5 * position["spread_volume_points_sum"] * cash_per_point, 8
