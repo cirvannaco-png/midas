@@ -1,20 +1,20 @@
-from pathlib import Path
 import sys
+from pathlib import Path
 
 import pytest
 
 TOOLS = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(TOOLS))
 
-from analyze_native_tester_attribution import (  # noqa: E402
+from analyze_native_tester_attribution import (
     AttributionError,
-    read_export_metadata,
-    read_position_labels,
-    read_decision_outcomes,
-    validate_run_identity,
-    summarize,
     assess_research_eligibility,
     grouped_metrics,
+    read_decision_outcomes,
+    read_export_metadata,
+    read_position_labels,
+    summarize,
+    validate_run_identity,
 )
 
 
