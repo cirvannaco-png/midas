@@ -480,3 +480,32 @@ def test_position_streak_metrics_are_chronological_and_flats_break_runs():
     assert report["win_streak_lengths"] == {"1": 2}
     assert report["current_streak_outcome"] == "win"
     assert report["current_streak_length"] == 1
+
+
+def test_partial_entry_fills_sum_per_fill_risk_cash_to_position_risk():
+    rows = [
+        deal(801, "2026-05-01T09:00:00", "in", 0.25, risk_cash=25.0, row=2),
+        deal(801, "2026-05-01T09:00:01", "in", 0.75, risk_cash=75.0, row=3),
+        deal(801, "2026-05-01T10:00:00", "out", 0.5, profit=40.0, row=4),
+        deal(801, "2026-05-01T11:00:00", "out", 0.5, profit=60.0, row=5),
+    ]
+    positions, ignored = reconstruct_positions(rows)
+    report = calculate_metrics(positions, 10000.0, ignored)
+    assert len(positions) == 1
+    assert positions[0]["risk_cash"] == pytest.approx(100.0)
+    assert positions[0]["net_pnl"] == pytest.approx(100.0)
+    assert report["average_realized_R"] == pytest.approx(1.0)
+
+
+def test_partial_entry_risk_is_unknown_if_any_fill_lacks_initial_risk():
+    rows = [
+        deal(802, "2026-05-02T09:00:00", "in", 0.25, risk_cash=25.0, row=2),
+        deal(802, "2026-05-02T09:00:01", "in", 0.75, risk_cash=0.0, row=3),
+        deal(802, "2026-05-02T10:00:00", "out", 1.0, profit=20.0, row=4),
+    ]
+    positions, _ = reconstruct_positions(rows)
+    assert len(positions) == 1
+    assert positions[0]["risk_cash"] is None
+    report = calculate_metrics(positions, 10000.0)
+    assert report["positions_with_risk_cash"] == 0
+    assert report["average_realized_R"] is None
