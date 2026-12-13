@@ -223,3 +223,18 @@ def test_metadata_rejects_boolean_values_as_integer_counts_or_offsets(tmp_path):
     )
     with pytest.raises(AttributionError, match="verified broker UTC offset"):
         read_export_metadata(path)
+
+
+def test_explicit_conflict_labels_are_not_treated_as_valid_single_value_cohorts(tmp_path):
+    path = tmp_path / "deals.csv"
+    path.write_text(
+        "position_id,direction,session,initial_stop_price,"
+        "initial_stop_distance_points,deal_reason,spread_points_observed,spread_observed,volume,entry\n"
+        "10,CONFLICT,CONFLICT,, ,DEAL_REASON_EXPERT,1.2,true,0.5,IN\n"
+        "10,CONFLICT,CONFLICT,, ,DEAL_REASON_SL,1.4,true,0.5,OUT\n",
+        encoding="utf-8",
+    )
+    labels = read_position_labels(path)
+    assert labels["10"]["direction"] == "CONFLICT"
+    assert labels["10"]["session"] == "CONFLICT"
+    assert labels["10"]["attribution_conflict"] is True
