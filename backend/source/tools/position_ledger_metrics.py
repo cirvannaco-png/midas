@@ -3,7 +3,9 @@
 
 CSV requires position_id, time, entry (DEAL_ENTRY), volume, and profit.
 Optional monetary columns: commission, swap, fee, risk_cash, lane.
-Drawdown is settlement-by-completed-position, not MT5 tick-level equity drawdown.
+For partial fills, risk_cash is per opening deal and is summed across entry fills;
+exit-row risk_cash values are ignored. Drawdown is settlement-by-completed-position,
+not MT5 tick-level equity drawdown.
 """
 from __future__ import annotations
 
@@ -151,6 +153,8 @@ def read_deals(path):
                 "slippage_known": (str(row.get(cols["slippage_known"], "")).strip().lower() in {"1", "true", "yes"} if "slippage_known" in cols else False),
                 "source_row": row_num,
             }
+            if item["risk_cash"] < 0.0:
+                raise LedgerError(f"row {row_num}: risk_cash cannot be negative")
             if item["slippage_known"]:
                 if item["requested_price"] is None or item["requested_price"] <= 0:
                     raise LedgerError(f"row {row_num}: known slippage requires a positive requested_price")
@@ -222,9 +226,13 @@ def reconstruct_positions(deals, open_ids=None):
         if any(not row.get("cashflows_complete", True) for row in rows):
             ignored["incomplete_cashflows"] += 1
             continue
-        risks = [r["risk_cash"] for r in rows if r["risk_cash"] > 0]
-        if risks and max(risks) - min(risks) > max(0.01, max(risks) * 0.01):
-            raise LedgerError(f"position {pid}: risk_cash differs by more than 1% between rows")
+        # The native MT5 exporter records risk_cash per opening deal/fill.
+        # Partial entry fills therefore carry separate risk amounts; sum them
+        # to recover position-level initial risk. Exit rows may repeat a legacy
+        # risk value, so they are deliberately excluded from this aggregation.
+        entry_risks = [r["risk_cash"] for r in entries]
+        risk_cash_complete = bool(entry_risks) and all(value > 0.0 for value in entry_risks)
+        position_risk_cash = sum(entry_risks) if risk_cash_complete else None
         lanes = {r["lane"] for r in rows if r.get("lane")}
         if len(lanes) > 1:
             raise LedgerError(f"position {pid}: conflicting lane labels {sorted(lanes)}")
@@ -248,7 +256,7 @@ def reconstruct_positions(deals, open_ids=None):
             "gross_profit": sum(r["profit"] for r in rows),
             "commission": sum(r["commission"] for r in rows),
             "swap": sum(r["swap"] for r in rows), "fee": sum(r["fee"] for r in rows),
-            "net_pnl": net, "risk_cash": risks[0] if risks else None,
+            "net_pnl": net, "risk_cash": position_risk_cash,
             "lane": next(iter(lanes), "UNTAGGED"),
             "symbol": next(iter(symbols), "UNKNOWN"),
             "strategy": next(iter(strategies), "UNTAGGED"),
