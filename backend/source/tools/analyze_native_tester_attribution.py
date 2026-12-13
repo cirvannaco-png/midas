@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Position-level diagnostics for native Midas MT5 tester deal + outcome exports.
 
 The deals CSV is authoritative for realized broker cashflows. The outcome CSV
@@ -18,7 +17,6 @@ from pathlib import Path
 
 from position_ledger_metrics import (
     LedgerError,
-    calculate_metrics,
     read_deals,
     read_open_ids,
     reconstruct_positions,
