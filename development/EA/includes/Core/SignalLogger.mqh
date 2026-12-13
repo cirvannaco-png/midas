@@ -17,6 +17,7 @@ class CSignalLogger
 private:
    string            m_filename;
    string            m_outcomeFilename;
+   string            m_outcomeRunId;
    string            m_smcFilename;
    string            m_earlyResponseFilename;
    string            m_earlyResponseRunId;
@@ -61,9 +62,18 @@ void CSignalLogger::Init(string symbol, int gmtOffsetOverrideHours,string tester
    m_filename = "MedisTouch_Signals_" + symbol + ".csv";
     m_smcFilename = "MedisTouch_SMC_Structures_" + symbol + ".csv";
     m_smcHeaderWritten = FileIsExist(m_smcFilename);
-   // Version the outcome stream because the new OutcomeEpoch column is required by the
-   // chronological evidence builder. Never append new-schema rows to a legacy header.
-   m_outcomeFilename = "MedisTouch_Outcomes_v2_" + symbol + ".csv";
+   // Version and isolate each tester outcome stream; preserve the base RunID
+   // shared with the deal exporter while making each physical artifact unique.
+   string safeRunId=testerRunId;
+   StringReplace(safeRunId,"/","_");
+   StringReplace(safeRunId,"\\","_");
+   StringReplace(safeRunId,":","_");
+   StringReplace(safeRunId," ","_");
+   if(StringLen(safeRunId)==0) safeRunId="manual";
+   m_outcomeRunId=safeRunId;
+   if((bool)MQLInfoInteger(MQL_TESTER))
+      safeRunId+="_"+IntegerToString((long)GetTickCount());
+   m_outcomeFilename = "MedisTouch_Outcomes_v3_" + symbol + "_" + safeRunId + ".csv";
    m_earlyResponseRunId=testerRunId;
    string runSuffix=(StringLen(m_earlyResponseRunId)>0?"_"+m_earlyResponseRunId:"");
    m_earlyResponseFilename = "MedisTouch_EarlyResponse_v1_" + symbol + runSuffix + ".csv";
@@ -407,7 +417,9 @@ bool CSignalLogger::LogOutcome(PendingSetup &p, string symbol, ENUM_TIMEFRAMES e
                "KeyLevelSource", "KeyLevelReaction", "KeyLevelScore",
                // v2.15 — same rationale. OutcomeEpoch is appended so legacy
                // positional columns remain stable in this versioned outcome file.
-               "SelectedStrategy", "SelectedStrategyScore", "OutcomeEpoch");
+               "SelectedStrategy", "SelectedStrategyScore", "OutcomeEpoch",
+               // Stable join keys link each outcome to its native tester deal export.
+               "DecisionID", "Session", "RunID");
       m_outcomeHeaderWritten = true;
      }
 
@@ -481,7 +493,10 @@ bool CSignalLogger::LogOutcome(PendingSetup &p, string symbol, ENUM_TIMEFRAMES e
             DoubleToString(p.setup.reasons.keylevel_score, 1),
             SelectedStrategyLabel(p.setup.reasons.selected_strategy),
             DoubleToString(p.setup.reasons.selected_strategy_score, 1),
-            (long)resolvedAt);
+            (long)resolvedAt,
+            p.decisionId,
+            EnumToString(p.setup.reasons.session),
+            m_outcomeRunId);
 
    FileClose(handle);
    return true;
