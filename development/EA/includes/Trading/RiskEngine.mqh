@@ -198,7 +198,12 @@ bool CRiskEngine::ValidateSetupAtEntry(const TradeSetup &setup,double entry,doub
    double slDist=MathAbs(entry-sl);
    // The minimum R:R applies to the final target; TP1/TP2 can remain partial exits.
    double tpDist=MathAbs(setup.final_tp-entry);
-   if(slDist<=0.0 || tpDist/slDist<minRR)
+   if(slDist<=0.0)
+      return false;
+   // Allow only floating-point representation noise at the exact R boundary.
+   // This is not a tick-size or execution-price allowance.
+   double actualRR=tpDist/slDist;
+   if(!MathIsValidNumber(actualRR) || actualRR+1e-8<minRR)
       return false;
 
    // Zero explicitly disables the ATR-distance cap. Negative configuration is
