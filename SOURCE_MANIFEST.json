@@ -485,7 +485,7 @@
   "current_source_snapshot": {
     "repository": "cirvannaco-png/midas",
     "branch": "research/min-2-5r-profit-target",
-    "commit": "1c0644e5613bc4a734a3a963425c4f919255ec65",
+    "commit": "74ad92622199dbc45c0d82621f13cc7024284dee",
     "root": "development/EA",
     "file_count": 105,
     "files": [
