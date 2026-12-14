@@ -176,18 +176,34 @@ bool CRiskEngine::ValidateSetupAtEntry(const TradeSetup &setup,double entry,doub
      {
       if(!(sl<entry && tp1>entry)) return false;
       if(setup.tp2>0.0 && setup.tp2<=entry) return false;
-      if(setup.final_tp>0.0 && setup.final_tp<=entry) return false;
+      if(setup.final_tp<=entry) return false;
+
+      // Partial exits must be strictly ordered before the final target.
+      if(!(tp1<setup.final_tp)) return false;
+      if(setup.tp2>0.0 && !(tp1<setup.tp2 && setup.tp2<setup.final_tp))
+         return false;
      }
    else
      {
       if(!(sl>entry && tp1<entry)) return false;
       if(setup.tp2>0.0 && setup.tp2>=entry) return false;
-      if(setup.final_tp>0.0 && setup.final_tp>=entry) return false;
+      if(setup.final_tp>=entry) return false;
+
+      // Partial exits must be strictly ordered before the final target.
+      if(!(tp1>setup.final_tp)) return false;
+      if(setup.tp2>0.0 && !(tp1>setup.tp2 && setup.tp2>setup.final_tp))
+         return false;
      }
 
    double slDist=MathAbs(entry-sl);
-   double tpDist=MathAbs(tp1-entry);
-   if(slDist<=0.0 || tpDist/slDist<minRR)
+   // The minimum R:R applies to the final target; TP1/TP2 can remain partial exits.
+   double tpDist=MathAbs(setup.final_tp-entry);
+   if(slDist<=0.0)
+      return false;
+   // Allow only floating-point representation noise at the exact R boundary.
+   // This is not a tick-size or execution-price allowance.
+   double actualRR=tpDist/slDist;
+   if(!MathIsValidNumber(actualRR) || actualRR+1e-8<minRR)
       return false;
 
    // Zero explicitly disables the ATR-distance cap. Negative configuration is

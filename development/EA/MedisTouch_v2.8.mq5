@@ -1,7 +1,7 @@
 // MedisTouch v2.8 self-contained single-file production build
 // Package version: 1.0.0-rc.1
 // Upstream baseline: cirvannaco-png/Midas-touch2-@3622ed5a434c36f0c05ab9c9863d17b6fd743e9a
-// Staged EA source snapshot: cirvannaco-png/midas@009acdd4a294fe908aa990e2f19e2939d34526ef
+// Staged EA source snapshot: cirvannaco-png/midas@74ad92622199dbc45c0d82621f13cc7024284dee
 // Modular source is preserved in MedisTouch_v2.8.source.mq5 and includes/.
 // Regenerate with: python scripts/build_single_file.py
 // Upload this one file to MQL5/Experts/; do not hand-edit it.
@@ -8948,18 +8948,34 @@ bool CRiskEngine::ValidateSetupAtEntry(const TradeSetup &setup,double entry,doub
      {
       if(!(sl<entry && tp1>entry)) return false;
       if(setup.tp2>0.0 && setup.tp2<=entry) return false;
-      if(setup.final_tp>0.0 && setup.final_tp<=entry) return false;
+      if(setup.final_tp<=entry) return false;
+
+      // Partial exits must be strictly ordered before the final target.
+      if(!(tp1<setup.final_tp)) return false;
+      if(setup.tp2>0.0 && !(tp1<setup.tp2 && setup.tp2<setup.final_tp))
+         return false;
      }
    else
      {
       if(!(sl>entry && tp1<entry)) return false;
       if(setup.tp2>0.0 && setup.tp2>=entry) return false;
-      if(setup.final_tp>0.0 && setup.final_tp>=entry) return false;
+      if(setup.final_tp>=entry) return false;
+
+      // Partial exits must be strictly ordered before the final target.
+      if(!(tp1>setup.final_tp)) return false;
+      if(setup.tp2>0.0 && !(tp1>setup.tp2 && setup.tp2>setup.final_tp))
+         return false;
      }
 
    double slDist=MathAbs(entry-sl);
-   double tpDist=MathAbs(tp1-entry);
-   if(slDist<=0.0 || tpDist/slDist<minRR)
+   // The minimum R:R applies to the final target; TP1/TP2 can remain partial exits.
+   double tpDist=MathAbs(setup.final_tp-entry);
+   if(slDist<=0.0)
+      return false;
+   // Allow only floating-point representation noise at the exact R boundary.
+   // This is not a tick-size or execution-price allowance.
+   double actualRR=tpDist/slDist;
+   if(!MathIsValidNumber(actualRR) || actualRR+1e-8<minRR)
       return false;
 
    // Zero explicitly disables the ATR-distance cap. Negative configuration is
@@ -15619,7 +15635,7 @@ input double InpFVGMinSizeATR=0.1;
 input group "Liquidity"
 input double InpInternalLiqThresholdATR=0.2;
 input group "Risk (setup validation)"
-input double InpMinRiskReward=1.5;
+input double InpMinRiskReward=3.8;
 input double InpMaxSLDistanceATR=1.5;
 input double InpSLBufferATR=0.25;
 input double InpMinStopSpreadMult=3.0;
@@ -15842,7 +15858,7 @@ input bool InpEnableProgressiveDailyLossDeRisk=false; // Enable only after match
 input group "On-chart Trade Control"
 input bool InpShowTradeControlPanel=true;
 input double InpManualStopATR=1.25;          // ATR distance used by BUY/SELL buttons
-input double InpManualRiskReward=2.0;       // Final TP R multiple; keep at least 0.3R above InpMinRiskReward
+input double InpManualRiskReward=4.1;       // Final TP R multiple; keep at least 0.3R above InpMinRiskReward
 input bool InpUseCustomTradingSessions=false; // optional extra gate based on broker-server time
 input bool InpSession1Enabled=true;
 input string InpSession1Start="07:00";
@@ -17180,8 +17196,8 @@ void ManualMarketEntry(bool isBuy)
    setup.stop_loss=NormalizeDouble(stop,_Digits);
    setup.invalidation=NormalizeDouble(isBuy ? stop+buffer : stop-buffer,_Digits);
    double risk=MathAbs(entry-setup.stop_loss);
-   double tp1R=InpMinRiskReward+0.1; // CRiskEngine validates R:R against TP1, not final_tp.
-   double tp2R=(tp1R+InpManualRiskReward)*0.5;
+   double tp1R=1.0; // Partial target; the final TP enforces the minimum R:R.
+   double tp2R=2.0; // Second partial target remains below the 2.5R final-target floor.
    setup.tp1=NormalizeDouble(isBuy ? entry+risk*tp1R : entry-risk*tp1R,_Digits);
    setup.tp2=NormalizeDouble(isBuy ? entry+risk*tp2R : entry-risk*tp2R,_Digits);
    setup.final_tp=NormalizeDouble(isBuy ? entry+risk*InpManualRiskReward : entry-risk*InpManualRiskReward,_Digits);
