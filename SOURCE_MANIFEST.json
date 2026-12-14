@@ -485,7 +485,7 @@
   "current_source_snapshot": {
     "repository": "cirvannaco-png/midas",
     "branch": "research/min-2-5r-profit-target",
-    "commit": "c4dfa11b10edb8b54236c28fdff55b7e909694b5",
+    "commit": "847c8cddbd44b6b0f1f24232e2c8819a42184b04",
     "root": "development/EA",
     "file_count": 105,
     "files": [
@@ -941,7 +941,7 @@
       },
       {
         "path": "development/EA/MedisTouch_v2.8.source.mq5",
-        "git_blob_sha": "3d80cd11a0b7263f487e37a7f491d3b6d1266b46",
+        "git_blob_sha": "98d1f69b14d19857df3a18ba646b9cd3b6dd22c8",
         "size_bytes": 118206
       },
       {
@@ -986,7 +986,7 @@
       },
       {
         "path": "development/EA/tests/MinimumRewardRiskPolicy.mq5",
-        "git_blob_sha": "8a99485889930b9e89bbf4a1b74f4563623584d6",
+        "git_blob_sha": "21666920293795a9f693fb1f1f2a2374a3bb232d",
         "size_bytes": 3277
       },
       {
