@@ -20,6 +20,7 @@ private:
    CTFContext* m_m1;
    double      m_maxConfidenceAdjustment;
    int         m_chochLookbackBars;
+   int         m_bosRecencyHalfLifeBars;
    bool        m_ready;
    double      m_longScore;
    double      m_shortScore;
@@ -35,7 +36,8 @@ public:
    bool Init(CTFContext* d1,CTFContext* h4,CTFContext* h1,
              CTFContext* m30,CTFContext* m15,CTFContext* m5,CTFContext* m1);
    void Configure(const double maxConfidenceAdjustment=8.0,
-                  const int chochLookbackBars=8);
+                  const int chochLookbackBars=8,
+                  const int bosRecencyHalfLifeBars=0);
    bool Evaluate();
    bool IsReady() const { return m_ready; }
    double LongScore() const { return m_longScore; }
@@ -47,7 +49,7 @@ public:
 
 CTopDownMTFEngine::CTopDownMTFEngine() :
    m_d1(NULL),m_h4(NULL),m_h1(NULL),m_m30(NULL),m_m15(NULL),m_m5(NULL),m_m1(NULL),
-   m_maxConfidenceAdjustment(8.0),m_chochLookbackBars(8),m_ready(false),
+   m_maxConfidenceAdjustment(8.0),m_chochLookbackBars(8),m_bosRecencyHalfLifeBars(0),m_ready(false),
    m_longScore(0.0),m_shortScore(0.0),m_summary("top-down context not evaluated")
   {
   }
@@ -74,12 +76,14 @@ bool CTopDownMTFEngine::Init(CTFContext* d1,CTFContext* h4,CTFContext* h1,
   }
 
 void CTopDownMTFEngine::Configure(const double maxConfidenceAdjustment,
-                                  const int chochLookbackBars)
+                                  const int chochLookbackBars,
+                                  const int bosRecencyHalfLifeBars)
   {
    // A confidence modifier is deliberately bounded; it is never a standalone
    // reason to create, invalidate, or force an order.
    m_maxConfidenceAdjustment=MathMax(0.0,MathMin(15.0,maxConfidenceAdjustment));
    m_chochLookbackBars=MathMax(1,MathMin(100,chochLookbackBars));
+   m_bosRecencyHalfLifeBars=MathMax(0,MathMin(5000,bosRecencyHalfLifeBars));
   }
 
 double CTopDownMTFEngine::TrendStrength(const ENUM_TREND_STATE state) const
@@ -101,6 +105,20 @@ void CTopDownMTFEngine::AddContext(CTFContext* ctx,const double weight,
    if(ctx==NULL || !ctx.candles.IsReady()) return;
    ENUM_TREND_STATE trend=ctx.trend.GetCurrentTrend();
    double strength=TrendStrength(trend);
+   // A strong trend classification depends on a directional BOS. When the
+   // optional research half-life is enabled, decay only that BOS-derived
+   // premium toward the ordinary HH/HL trend score (0.75) as the BOS ages.
+   // A value of zero preserves legacy scoring exactly.
+   if(m_bosRecencyHalfLifeBars>0 &&
+      (trend==TREND_BULL_STRONG || trend==TREND_BEAR_STRONG) &&
+      ctx.bos.Count()>0)
+     {
+      BOSEvent latestBOS=ctx.bos.GetBOS(0);
+      int ageBars=latestBOS.bar_index-1; // shift 1 is the newest completed bar
+      if(ageBars<0) ageBars=0;
+      double freshness=MathPow(0.5,(double)ageBars/(double)m_bosRecencyHalfLifeBars);
+      strength=0.75+0.25*freshness;
+     }
    if(trend==TREND_BULL || trend==TREND_BULL_STRONG)
       longScore+=weight*strength;
    else if(trend==TREND_BEAR || trend==TREND_BEAR_STRONG)
