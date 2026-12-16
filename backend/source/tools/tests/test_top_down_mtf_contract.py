@@ -73,3 +73,15 @@ def test_risk_multiplier_remains_in_actual_automated_order_sizing_path() -> None
     docs = (ROOT / "docs/MT2_TOP_DOWN_MTF_VALIDATION.md").read_text(encoding="utf-8")
     assert "genuine MT5 Strategy Tester results" in docs
     assert "not proof that the strategy is profitable" in docs
+
+
+def test_top_down_bos_recency_decay_is_opt_in_and_preserves_legacy_default() -> None:
+    source = (ROOT / "EA/includes/Analysis/TopDownMTFEngine.mqh").read_text(encoding="utf-8")
+    ea = (ROOT / "EA/MedisTouch_v2.8.mq5").read_text(encoding="utf-8")
+    assert "m_bosRecencyHalfLifeBars(0)" in source
+    assert "MathMax(0,MathMin(5000,bosRecencyHalfLifeBars))" in source
+    assert "input int InpMTFBosRecencyHalfLifeBars=0" in ea
+    assert "InpMTFChochLookbackBars,InpMTFBosRecencyHalfLifeBars" in ea
+    assert "double freshness=MathPow(0.5,(double)ageBars/(double)m_bosRecencyHalfLifeBars);" in source
+    assert "strength=0.75+0.25*freshness;" in source
+    assert "if(m_bosRecencyHalfLifeBars>0" in source
