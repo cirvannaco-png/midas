@@ -509,3 +509,17 @@ def test_partial_entry_risk_is_unknown_if_any_fill_lacks_initial_risk():
     report = calculate_metrics(positions, 10000.0)
     assert report["positions_with_risk_cash"] == 0
     assert report["average_realized_R"] is None
+
+
+def test_multiple_opening_fills_sum_incremental_risk_once_and_ignore_exit_risk() -> None:
+    rows = [
+        deal(44, "2026-04-01T09:00:00", "in", 0.4, risk_cash=40.0, row=2),
+        deal(44, "2026-04-01T09:05:00", "in", 0.6, risk_cash=60.0, row=3),
+        deal(44, "2026-04-01T10:00:00", "out", 0.5, profit=30.0, risk_cash=0.0, row=4),
+        deal(44, "2026-04-01T10:30:00", "out", 0.5, profit=20.0, risk_cash=0.0, row=5),
+    ]
+    positions, ignored = reconstruct_positions(rows)
+    assert len(positions) == 1
+    assert positions[0]["risk_cash"] == 100.0
+    report = calculate_metrics(positions, 10000.0, ignored)
+    assert report["average_realized_R"] == 0.5
