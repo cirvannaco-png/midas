@@ -27,6 +27,7 @@ struct TesterDealExportRow
    string session;
    double initial_stop_price;
    double initial_stop_distance_points;
+   double entry_risk_cash;
    string deal_reason;
    double spread_points_observed;
    bool spread_observed;
@@ -74,8 +75,6 @@ private:
    long   m_fillMode;
    TesterDealExportRow m_rows[];
    ulong  m_seenDeals[];
-   ulong  m_riskPositions[];
-   double m_positionRiskCash[];
    TesterPositionAttribution m_attributions[];
 
    int AttributionIndex(const ulong positionId) const
@@ -274,7 +273,7 @@ private:
                       DoubleToString(row.commission,8),
                       DoubleToString(row.swap,8),
                       DoubleToString(row.fee,8),
-                      DoubleToString(RiskCash(row.position_id),8),
+                      (row.entry=="IN"?DoubleToString(row.entry_risk_cash,8):"0"),
                       "EA",
                       IntegerToString((long)row.deal_id),
                       IntegerToString((long)row.order_id),
@@ -432,47 +431,6 @@ private:
       return "UNKNOWN";
      }
 
-   int RiskIndex(const ulong positionId) const
-     {
-      for(int i=0;i<ArraySize(m_riskPositions);i++)
-         if(m_riskPositions[i]==positionId) return i;
-      return -1;
-     }
-
-   void AddEntryRisk(const ulong positionId,const double riskCash)
-     {
-      if(positionId==0 || !MathIsValidNumber(riskCash) || riskCash<=0.0)
-        {
-         m_writeFailed=true;
-         return;
-        }
-      int index=RiskIndex(positionId);
-      if(index<0)
-        {
-         index=ArraySize(m_riskPositions);
-         if(ArrayResize(m_riskPositions,index+1)!=index+1)
-           {
-            m_writeFailed=true;
-            return;
-           }
-         if(ArrayResize(m_positionRiskCash,index+1)!=index+1)
-           {
-            ArrayResize(m_riskPositions,index);
-            m_writeFailed=true;
-            return;
-           }
-         m_riskPositions[index]=positionId;
-         m_positionRiskCash[index]=0.0;
-        }
-      m_positionRiskCash[index]+=riskCash;
-     }
-
-   double RiskCash(const ulong positionId) const
-     {
-      int index=RiskIndex(positionId);
-      return index>=0 ? m_positionRiskCash[index] : 0.0;
-     }
-
    bool DealWasSeen(const ulong dealId) const
      {
       for(int i=0;i<ArraySize(m_seenDeals);i++)
@@ -511,8 +469,6 @@ public:
       bool arraysReady=true;
       if(ArrayResize(m_rows,0)!=0) arraysReady=false;
       if(ArrayResize(m_seenDeals,0)!=0) arraysReady=false;
-      if(ArrayResize(m_riskPositions,0)!=0) arraysReady=false;
-      if(ArrayResize(m_positionRiskCash,0)!=0) arraysReady=false;
       if(ArrayResize(m_attributions,0)!=0) arraysReady=false;
       if(!arraysReady) m_writeFailed=true;
       if(m_enabled)
@@ -656,7 +612,6 @@ public:
          return false;
         }
       m_seenDeals[seen]=dealId;
-      if(entry==DEAL_ENTRY_IN) AddEntryRisk(positionId,entryRiskCash);
 
       int count=ArraySize(m_rows);
       if(ArrayResize(m_rows,count+1)!=count+1)
@@ -684,6 +639,7 @@ public:
       m_rows[count].session=resolvedSession;
       m_rows[count].initial_stop_price=resolvedInitialStopPrice;
       m_rows[count].initial_stop_distance_points=resolvedInitialStopDistancePoints;
+      m_rows[count].entry_risk_cash=(entry==DEAL_ENTRY_IN?entryRiskCash:0.0);
       m_rows[count].deal_reason=(StringLen(dealReason)>0?dealReason:"UNKNOWN");
       m_rows[count].spread_points_observed=(spreadObserved?spreadPointsObserved:0.0);
       m_rows[count].spread_observed=spreadObserved;
