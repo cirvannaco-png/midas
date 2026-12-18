@@ -23,6 +23,15 @@ struct TesterDealExportRow
    long decision_id;
    string strategy;
    string regime;
+   string direction;
+   string session;
+   double initial_stop_price;
+   double initial_stop_distance_points;
+   double planned_target_price;
+   double entry_risk_cash;
+   string deal_reason;
+   double spread_points_observed;
+   bool spread_observed;
    double requested_price;
    double slippage_points;
    double slippage_cost_cash;
@@ -35,6 +44,11 @@ struct TesterPositionAttribution
    long decision_id;
    string strategy;
    string regime;
+   string direction;
+   string session;
+   double initial_stop_price;
+   double initial_stop_distance_points;
+   double planned_target_price;
   };
 
 class CTesterDealExport
@@ -63,8 +77,6 @@ private:
    long   m_fillMode;
    TesterDealExportRow m_rows[];
    ulong  m_seenDeals[];
-   ulong  m_riskPositions[];
-   double m_positionRiskCash[];
    TesterPositionAttribution m_attributions[];
 
    int AttributionIndex(const ulong positionId) const
@@ -75,7 +87,10 @@ private:
      }
 
    void RememberAttribution(const ulong positionId,const long decisionId,
-                            const string strategy,const string regime)
+                            const string strategy,const string regime,
+                            const string direction,const string session,
+                            const double initialStopPrice,const double initialStopDistancePoints,
+                            const double plannedTargetPrice)
      {
       if(positionId==0) return;
       int index=AttributionIndex(positionId);
@@ -91,6 +106,11 @@ private:
          m_attributions[index].decision_id=decisionId;
          m_attributions[index].strategy=(StringLen(strategy)>0?strategy:"UNTAGGED");
          m_attributions[index].regime=(StringLen(regime)>0?regime:"UNTAGGED");
+         m_attributions[index].direction=(StringLen(direction)>0?direction:"UNTAGGED");
+         m_attributions[index].session=(StringLen(session)>0?session:"UNTAGGED");
+         m_attributions[index].initial_stop_price=initialStopPrice;
+         m_attributions[index].initial_stop_distance_points=initialStopDistancePoints;
+         m_attributions[index].planned_target_price=plannedTargetPrice;
          return;
         }
       if(m_attributions[index].strategy=="CONFLICT" ||
@@ -102,12 +122,26 @@ private:
                      strategy!=m_attributions[index].strategy) ||
                     (StringLen(regime)>0 && regime!="UNTAGGED" &&
                      m_attributions[index].regime!="UNTAGGED" &&
-                     regime!=m_attributions[index].regime);
+                     regime!=m_attributions[index].regime) ||
+                    (StringLen(direction)>0 && direction!="UNTAGGED" &&
+                     m_attributions[index].direction!="UNTAGGED" &&
+                     direction!=m_attributions[index].direction) ||
+                    (StringLen(session)>0 && session!="UNTAGGED" &&
+                     m_attributions[index].session!="UNTAGGED" &&
+                     session!=m_attributions[index].session) ||
+                    (plannedTargetPrice>0.0 && m_attributions[index].planned_target_price>0.0 &&
+                     MathAbs(plannedTargetPrice-m_attributions[index].planned_target_price)>
+                     MathMax(1e-8,MathAbs(m_attributions[index].planned_target_price)*1e-8));
       if(conflict)
         {
          m_attributions[index].decision_id=0;
          m_attributions[index].strategy="CONFLICT";
          m_attributions[index].regime="CONFLICT";
+         m_attributions[index].direction="CONFLICT";
+         m_attributions[index].session="CONFLICT";
+         m_attributions[index].initial_stop_price=0.0;
+         m_attributions[index].initial_stop_distance_points=0.0;
+         m_attributions[index].planned_target_price=0.0;
          return;
         }
       if(m_attributions[index].decision_id<=0 && decisionId>0)
@@ -116,6 +150,16 @@ private:
          m_attributions[index].strategy=strategy;
       if(m_attributions[index].regime=="UNTAGGED" && StringLen(regime)>0 && regime!="UNTAGGED")
          m_attributions[index].regime=regime;
+      if(m_attributions[index].direction=="UNTAGGED" && StringLen(direction)>0 && direction!="UNTAGGED")
+         m_attributions[index].direction=direction;
+      if(m_attributions[index].session=="UNTAGGED" && StringLen(session)>0 && session!="UNTAGGED")
+         m_attributions[index].session=session;
+      if(m_attributions[index].initial_stop_price<=0.0 && initialStopPrice>0.0)
+         m_attributions[index].initial_stop_price=initialStopPrice;
+      if(m_attributions[index].initial_stop_distance_points<=0.0 && initialStopDistancePoints>0.0)
+         m_attributions[index].initial_stop_distance_points=initialStopDistancePoints;
+      if(m_attributions[index].planned_target_price<=0.0 && plannedTargetPrice>0.0)
+         m_attributions[index].planned_target_price=plannedTargetPrice;
      }
 
    string SafeName(string value)
@@ -221,7 +265,9 @@ private:
       ResetLastError();
       if(FileWrite(handle,"position_id","time","entry","volume","profit","commission",
                    "swap","fee","risk_cash","lane","deal_id","order_id","symbol",
-                   "decision_id","strategy","regime","requested_price","slippage_points",
+                   "decision_id","strategy","regime","direction","session","initial_stop_price",
+                   "initial_stop_distance_points","planned_target_price","deal_reason","spread_points_observed",
+                   "spread_observed","requested_price","slippage_points",
                    "slippage_cost_cash","slippage_known")==0)
          ok=false;
 
@@ -237,7 +283,7 @@ private:
                       DoubleToString(row.commission,8),
                       DoubleToString(row.swap,8),
                       DoubleToString(row.fee,8),
-                      DoubleToString(RiskCash(row.position_id),8),
+                      (row.entry=="IN"?DoubleToString(row.entry_risk_cash,8):"0"),
                       "EA",
                       IntegerToString((long)row.deal_id),
                       IntegerToString((long)row.order_id),
@@ -245,6 +291,14 @@ private:
                       IntegerToString(row.decision_id),
                       row.strategy,
                       row.regime,
+                      row.direction,
+                      row.session,
+                      (row.initial_stop_price>0.0?DoubleToString(row.initial_stop_price,10):""),
+                      (row.initial_stop_distance_points>0.0?DoubleToString(row.initial_stop_distance_points,8):""),
+                      (row.planned_target_price>0.0?DoubleToString(row.planned_target_price,10):""),
+                      row.deal_reason,
+                      (row.spread_observed?DoubleToString(row.spread_points_observed,8):""),
+                      (row.spread_observed?"true":"false"),
                       (row.slippage_known?DoubleToString(row.requested_price,10):""),
                       (row.slippage_known?DoubleToString(row.slippage_points,8):""),
                       (row.slippage_known?DoubleToString(row.slippage_cost_cash,8):""),
@@ -388,47 +442,6 @@ private:
       return "UNKNOWN";
      }
 
-   int RiskIndex(const ulong positionId) const
-     {
-      for(int i=0;i<ArraySize(m_riskPositions);i++)
-         if(m_riskPositions[i]==positionId) return i;
-      return -1;
-     }
-
-   void AddEntryRisk(const ulong positionId,const double riskCash)
-     {
-      if(positionId==0 || !MathIsValidNumber(riskCash) || riskCash<=0.0)
-        {
-         m_writeFailed=true;
-         return;
-        }
-      int index=RiskIndex(positionId);
-      if(index<0)
-        {
-         index=ArraySize(m_riskPositions);
-         if(ArrayResize(m_riskPositions,index+1)!=index+1)
-           {
-            m_writeFailed=true;
-            return;
-           }
-         if(ArrayResize(m_positionRiskCash,index+1)!=index+1)
-           {
-            ArrayResize(m_riskPositions,index);
-            m_writeFailed=true;
-            return;
-           }
-         m_riskPositions[index]=positionId;
-         m_positionRiskCash[index]=0.0;
-        }
-      m_positionRiskCash[index]+=riskCash;
-     }
-
-   double RiskCash(const ulong positionId) const
-     {
-      int index=RiskIndex(positionId);
-      return index>=0 ? m_positionRiskCash[index] : 0.0;
-     }
-
    bool DealWasSeen(const ulong dealId) const
      {
       for(int i=0;i<ArraySize(m_seenDeals);i++)
@@ -467,8 +480,6 @@ public:
       bool arraysReady=true;
       if(ArrayResize(m_rows,0)!=0) arraysReady=false;
       if(ArrayResize(m_seenDeals,0)!=0) arraysReady=false;
-      if(ArrayResize(m_riskPositions,0)!=0) arraysReady=false;
-      if(ArrayResize(m_positionRiskCash,0)!=0) arraysReady=false;
       if(ArrayResize(m_attributions,0)!=0) arraysReady=false;
       if(!arraysReady) m_writeFailed=true;
       if(m_enabled)
@@ -499,6 +510,9 @@ public:
                const double profit,const double commission,const double swap,
                const double fee,const double entryRiskCash,
                const long decisionId,const string strategy,const string regime,
+               const string direction,const string session,
+               const double initialStopPrice,const double initialStopDistancePoints,
+               const double plannedTargetPrice,const string dealReason,const double spreadPointsObserved,const bool spreadObserved,
                const double requestedPrice,const double slippagePoints,
                const double slippageCostCash,const bool slippageKnown)
      {
@@ -509,7 +523,7 @@ public:
          return false;
         }
       if(DealWasSeen(dealId)) return true;
-      double values[]={volume,price,profit,commission,swap,fee,entryRiskCash};
+      double values[]={volume,price,profit,commission,swap,fee,entryRiskCash,initialStopPrice,initialStopDistancePoints,plannedTargetPrice};
       for(int i=0;i<ArraySize(values);i++)
          if(!MathIsValidNumber(values[i]))
            {
@@ -517,6 +531,11 @@ public:
             return false;
            }
       if(volume<=0.0 || price<=0.0)
+        {
+         m_writeFailed=true;
+         return false;
+        }
+      if(spreadObserved && (!MathIsValidNumber(spreadPointsObserved) || spreadPointsObserved<0.0))
         {
          m_writeFailed=true;
          return false;
@@ -532,26 +551,38 @@ public:
 
       int attribution=AttributionIndex(positionId);
       if(entry==DEAL_ENTRY_IN)
-         RememberAttribution(positionId,decisionId,strategy,regime);
+         RememberAttribution(positionId,decisionId,strategy,regime,direction,session,
+                             initialStopPrice,initialStopDistancePoints,plannedTargetPrice);
       else if(entry==DEAL_ENTRY_INOUT)
         {
          // A netting reversal preserves DEAL_POSITION_ID while changing exposure.
          // One stable position ID can therefore span multiple decision lineages.
          if(attribution<0)
-            RememberAttribution(positionId,0,"CONFLICT","CONFLICT");
+            RememberAttribution(positionId,0,"CONFLICT","CONFLICT","CONFLICT","CONFLICT",0.0,0.0,0.0);
          else
            {
             m_attributions[attribution].decision_id=0;
             m_attributions[attribution].strategy="CONFLICT";
             m_attributions[attribution].regime="CONFLICT";
+            m_attributions[attribution].direction="CONFLICT";
+            m_attributions[attribution].session="CONFLICT";
+            m_attributions[attribution].initial_stop_price=0.0;
+            m_attributions[attribution].initial_stop_distance_points=0.0;
+            m_attributions[attribution].planned_target_price=0.0;
            }
         }
       else if(attribution<0 && decisionId>0)
-         RememberAttribution(positionId,decisionId,strategy,regime);
+         RememberAttribution(positionId,decisionId,strategy,regime,direction,session,
+                             initialStopPrice,initialStopDistancePoints,plannedTargetPrice);
       attribution=AttributionIndex(positionId);
       long resolvedDecisionId=decisionId;
       string resolvedStrategy=strategy;
       string resolvedRegime=regime;
+      string resolvedDirection=direction;
+      string resolvedSession=session;
+      double resolvedInitialStopPrice=initialStopPrice;
+      double resolvedInitialStopDistancePoints=initialStopDistancePoints;
+      double resolvedPlannedTargetPrice=plannedTargetPrice;
       if(attribution>=0)
         {
          // Once a netting reversal has made this identifier ambiguous, do not
@@ -562,6 +593,11 @@ public:
             resolvedDecisionId=0;
             resolvedStrategy="CONFLICT";
             resolvedRegime="CONFLICT";
+            resolvedDirection="CONFLICT";
+            resolvedSession="CONFLICT";
+            resolvedInitialStopPrice=0.0;
+            resolvedInitialStopDistancePoints=0.0;
+            resolvedPlannedTargetPrice=0.0;
            }
          else
            {
@@ -570,10 +606,22 @@ public:
                resolvedStrategy=m_attributions[attribution].strategy;
             if(StringLen(resolvedRegime)==0 || resolvedRegime=="UNTAGGED")
                resolvedRegime=m_attributions[attribution].regime;
+            if(StringLen(resolvedDirection)==0 || resolvedDirection=="UNTAGGED")
+               resolvedDirection=m_attributions[attribution].direction;
+            if(StringLen(resolvedSession)==0 || resolvedSession=="UNTAGGED")
+               resolvedSession=m_attributions[attribution].session;
+            if(resolvedInitialStopPrice<=0.0)
+               resolvedInitialStopPrice=m_attributions[attribution].initial_stop_price;
+            if(resolvedInitialStopDistancePoints<=0.0)
+               resolvedInitialStopDistancePoints=m_attributions[attribution].initial_stop_distance_points;
+            if(resolvedPlannedTargetPrice<=0.0)
+               resolvedPlannedTargetPrice=m_attributions[attribution].planned_target_price;
            }
         }
       if(StringLen(resolvedStrategy)==0) resolvedStrategy="UNTAGGED";
       if(StringLen(resolvedRegime)==0) resolvedRegime="UNTAGGED";
+      if(StringLen(resolvedDirection)==0) resolvedDirection="UNTAGGED";
+      if(StringLen(resolvedSession)==0) resolvedSession="UNTAGGED";
 
       int seen=ArraySize(m_seenDeals);
       if(ArrayResize(m_seenDeals,seen+1)!=seen+1)
@@ -582,7 +630,6 @@ public:
          return false;
         }
       m_seenDeals[seen]=dealId;
-      if(entry==DEAL_ENTRY_IN) AddEntryRisk(positionId,entryRiskCash);
 
       int count=ArraySize(m_rows);
       if(ArrayResize(m_rows,count+1)!=count+1)
@@ -606,6 +653,15 @@ public:
       m_rows[count].decision_id=resolvedDecisionId;
       m_rows[count].strategy=resolvedStrategy;
       m_rows[count].regime=resolvedRegime;
+      m_rows[count].direction=resolvedDirection;
+      m_rows[count].session=resolvedSession;
+      m_rows[count].initial_stop_price=resolvedInitialStopPrice;
+      m_rows[count].initial_stop_distance_points=resolvedInitialStopDistancePoints;
+      m_rows[count].planned_target_price=resolvedPlannedTargetPrice;
+      m_rows[count].entry_risk_cash=(entry==DEAL_ENTRY_IN?entryRiskCash:0.0);
+      m_rows[count].deal_reason=(StringLen(dealReason)>0?dealReason:"UNKNOWN");
+      m_rows[count].spread_points_observed=(spreadObserved?spreadPointsObserved:0.0);
+      m_rows[count].spread_observed=spreadObserved;
       m_rows[count].requested_price=(slippageKnown?requestedPrice:0.0);
       m_rows[count].slippage_points=(slippageKnown?slippagePoints:0.0);
       m_rows[count].slippage_cost_cash=(slippageKnown?slippageCostCash:0.0);

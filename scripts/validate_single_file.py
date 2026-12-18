@@ -102,8 +102,15 @@ def main():
     }
     for name,pattern in tester_export_checks.items():
         if not re.search(pattern,raw): fail.append("tester export regression: "+name)
+    risk_reward_checks = {
+        "minimum planned final-target reward remains 3.8R": r'input\s+double\s+InpMinRiskReward\s*=\s*3\.8\s*;',
+        "manual final target remains 4.1R": r'input\s+double\s+InpManualRiskReward\s*=\s*4\.1\s*;',
+        "final target, not TP1, determines minimum reward risk": r'double\s+tpDist\s*=\s*MathAbs\(setup\.final_tp-entry\)',
+    }
+    for name,pattern in risk_reward_checks.items():
+        if not re.search(pattern,raw): fail.append("risk/reward regression: "+name)
     native_deal_attribution_checks = {
-        "tester export records decision and strategy lineage": r'"decision_id","strategy","regime","requested_price","slippage_points"',
+        "tester export records decision, strategy, direction, session and stop lineage": r'"decision_id","strategy","regime","direction","session","initial_stop_price"',
         "deal rows preserve strategy and regime": r'm_rows\[count\]\.strategy\s*=\s*resolvedStrategy;[\s\S]{0,100}m_rows\[count\]\.regime\s*=\s*resolvedRegime;',
         "position attribution is keyed by stable position identifier": r'AttributionIndex\(const ulong positionId\)',
         "netting reversals invalidate single-position strategy lineage": r'else if\s*\(entry==DEAL_ENTRY_INOUT\)[\s\S]{0,500}m_attributions\[attribution\]\.strategy="CONFLICT"',
@@ -111,7 +118,19 @@ def main():
         "exit slippage cash reverses to the exposure direction": r'if\s*\(entry\s*==\s*DEAL_ENTRY_OUT\s*\|\|\s*entry\s*==\s*DEAL_ENTRY_OUT_BY\)[\s\S]{0,180}slippageCalcType\s*=\s*\(historicalOrderType\s*==\s*ORDER_TYPE_BUY\s*\?\s*ORDER_TYPE_SELL\s*:\s*ORDER_TYPE_BUY\)',
         "slippage uses historical market-order requested price": r'HistoryOrderGetDouble\(exportOrder,ORDER_PRICE_OPEN\)[\s\S]{0,1400}OrderCalcProfit\(slippageCalcType,_Symbol,dealVolume',
         "pending order triggers are not mislabeled as market slippage": r'Pending stop/limit triggers are deliberately left unknown',
-        "unknown slippage is exported as blank numeric fields": r'row\.slippage_known\?DoubleToString\(row\.slippage_cost_cash,8\):""'
+        "unknown slippage is exported as blank numeric fields": r'row\.slippage_known\?DoubleToString\(row\.slippage_cost_cash,8\):""',
+        "position rows retain direction and session": r'm_rows\[count\]\.direction=resolvedDirection;[\s\S]{0,120}m_rows\[count\]\.session=resolvedSession;',
+        "tester export records initial stop geometry and deal reason": r'initial_stop_distance_points.*deal_reason',
+        "tester export records immutable entry-order planned target": r'HistoryOrderGetDouble\(exportOrder,ORDER_TP\)[\s\S]{0,120}plannedTargetPrice=entryTarget',
+        "tester deal export carries planned target on each position row": r'm_rows\[count\]\.planned_target_price=resolvedPlannedTargetPrice',
+        "tester export records observed deal spread": r'spread_points_observed[\s\S]*spread_observed',
+        "outcome export adds stable decision, session and run join keys": r'"DecisionID", "Session", "RunID"',
+        "outcome export isolates each tester run": r'MedisTouch_Outcomes_v3_.*safeRunId',
+        "tester session classifier uses explicit server UTC offset": r'CurrentGMT[\s\S]{0,600}ServerTimeToGMT\(TimeCurrent\(\),m_testerServerUtcOffsetMinutes\)',
+        "missing tester UTC offset produces unknown session": r'return SESSION_UNKNOWN',
+        "tester session conversion is a pure validated helper": r'ServerTimeToGMT\(datetime serverTime,int offsetMinutes\)',
+        "DST-aware session classifier is independently testable": r'SessionAtGMT\(datetime nowGmt\)',
+        "automatic and manual session filters receive tester offset": r'g_scoring.ConfigureSessionFilter[\s\S]{0,200}InpTesterServerUtcOffsetMinutes[\s\S]{0,160}g_operatorSessionFilter.SetTesterServerUtcOffsetMinutes'
     }
     for name,pattern in native_deal_attribution_checks.items():
         if not re.search(pattern,raw): fail.append("native deal attribution regression: "+name)
