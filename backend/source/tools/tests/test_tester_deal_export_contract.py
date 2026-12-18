@@ -23,8 +23,8 @@ def test_deal_export_is_hard_disabled_outside_strategy_tester():
 
 
 def test_export_retains_costs_and_position_level_risk_basis():
-    ea = read("EA/MedisTouch_v2.8.mq5")
-    exporter = read("EA/includes/Execution/TesterDealExport.mqh")
+    ea = read_modular("MedisTouch_v2.8.source.mq5")
+    exporter = read_modular("includes/Execution/TesterDealExport.mqh")
 
     assert "HistoryDealGetDouble(trans.deal,DEAL_PROFIT)" in ea
     assert "HistoryDealGetDouble(trans.deal,DEAL_COMMISSION)" in ea
@@ -32,7 +32,8 @@ def test_export_retains_costs_and_position_level_risk_basis():
     assert "HistoryDealGetDouble(trans.deal,DEAL_FEE)" in ea
     assert "entryRiskCash=g_risk.RiskAmountForLots" in ea
     assert 'FileWrite(handle,"position_id","time","entry","volume","profit","commission"' in exporter
-    assert 'DoubleToString(RiskCash(row.position_id),8)' in exporter
+    assert '(row.entry=="IN"?DoubleToString(row.entry_risk_cash,8):"0")' in exporter
+    assert 'row.entry_risk_cash' in exporter
     assert re_search_lane_ea(exporter)
 
 
@@ -64,9 +65,9 @@ def test_native_export_carries_decision_strategy_regime_and_slippage_provenance(
     exporter = read_modular("includes/Execution/TesterDealExport.mqh")
     tracker = read_modular("includes/Trading/OutcomeTrackerLive.mqh")
 
-    assert "bool GetAttribution(long decisionId,string &strategy,string &regime)" in tracker
+    assert "bool GetAttribution(long decisionId,string &strategy,string &regime,string &session," in tracker
     assert "ParseManagedOrderComment(orderComment,exportDecisionId,exportLegIndex)" in ea
-    assert "g_tracker.GetAttribution(exportDecisionId,exportStrategy,exportRegime)" in ea
+    assert "g_tracker.GetAttribution(exportDecisionId,exportStrategy,exportRegime," in ea
     assert "HistoryOrderGetDouble(exportOrder,ORDER_PRICE_OPEN)" in ea
     assert "OrderCalcProfit(slippageCalcType,_Symbol,dealVolume" in ea
     assert "entry!=DEAL_ENTRY_INOUT && (buyMatch || sellMatch)" in ea
@@ -74,8 +75,9 @@ def test_native_export_carries_decision_strategy_regime_and_slippage_provenance(
     assert "historicalOrderType==ORDER_TYPE_SELL" in ea
     assert "Pending stop/limit triggers are deliberately left unknown" in ea
     assert "slippage_known" in exporter
-    assert '"decision_id","strategy","regime","requested_price","slippage_points"' in exporter
-    assert "RememberAttribution(positionId,decisionId,strategy,regime)" in exporter
+    assert '"decision_id","strategy","regime","direction","session"' in exporter
+    assert '"requested_price","slippage_points"' in exporter
+    assert "RememberAttribution(positionId,decisionId,strategy,regime,direction,session," in exporter
 
 
 def test_unknown_slippage_is_blank_not_zero_and_labels_follow_position_id():
@@ -156,3 +158,50 @@ def test_early_response_export_uses_same_unique_tester_run_identity():
     assert 'm_earlyResponseFilename = "MedisTouch_EarlyResponse_v1_" + symbol + runSuffix + ".csv";' in logger
     assert 'FileWrite(handle,"SignalID","RunID","DecisionID","PositionIdentifier"' in logger
     assert "FileWrite(handle,signalId,m_earlyResponseRunId,(long)p.decisionId" in logger
+
+
+def test_outcome_export_adds_stable_decision_and_session_join_keys():
+    logger = read_modular("includes/Core/SignalLogger.mqh")
+    assert '\"DecisionID\", \"Session\", \"RunID\"' in logger
+    assert 'm_outcomeFilename = \"MedisTouch_Outcomes_v3_\" + symbol + \"_\" + safeRunId + \".csv\";' in logger
+    assert 'FileWrite(handle,signalId,m_earlyResponseRunId' in logger
+    assert 'm_outcomeRunId);' in logger
+
+
+def test_native_deal_export_contains_direction_session_stop_reason_and_spread():
+    ea = read_modular("MedisTouch_v2.8.source.mq5")
+    exporter = read_modular("includes/Execution/TesterDealExport.mqh")
+    tracker = read_modular("includes/Trading/OutcomeTrackerLive.mqh")
+    assert 'g_tracker.GetAttribution(exportDecisionId,exportStrategy,exportRegime,' in ea
+    assert 'exportSession,exportDirection,initialStopDistancePoints' in ea
+    assert 'observedSpreadPoints,spreadObserved' in ea
+    assert 'EnumToString((ENUM_DEAL_REASON)HistoryDealGetInteger(trans.deal,DEAL_REASON))' in ea
+    for field in ('direction','session','initial_stop_price','initial_stop_distance_points','deal_reason','spread_points_observed','spread_observed'):
+        assert field in exporter
+    assert 'initialStopDistancePoints' in tracker
+
+
+def test_tester_session_filter_uses_verified_server_utc_offset_and_unknown_fails_closed():
+    session = read_modular("includes/Core/SessionFilter.mqh")
+    config = read_modular("includes/Core/Config.mqh")
+    ea = read_modular("MedisTouch_v2.8.source.mq5")
+    assert 'SESSION_UNKNOWN' in config
+    assert 'ServerTimeToGMT(datetime serverTime,int offsetMinutes)' in session
+    assert 'return ServerTimeToGMT(TimeCurrent(),m_testerServerUtcOffsetMinutes);' in session
+    assert 'if(nowGmt<=0) return SESSION_UNKNOWN;' in session
+    assert 'NthSunday(t.year, 3, -1) + 3600' in session
+    assert 'NthSunday(t.year, 10, -1) + 3600' in session
+    assert 'NthSunday(t.year, 3, 2) + 7*3600' in session
+    assert 'NthSunday(t.year, 11, 1) + 6*3600' in session
+    assert 'InpTesterServerUtcOffsetMinutes);g_operatorSessionFilter.Configure' in ea
+    assert 'g_operatorSessionFilter.SetTesterServerUtcOffsetMinutes(InpTesterServerUtcOffsetMinutes);' in ea
+
+
+def test_entry_export_preserves_immutable_planned_target_and_risk_geometry():
+    ea = read_modular("MedisTouch_v2.8.source.mq5")
+    exporter = read_modular("includes/Execution/TesterDealExport.mqh")
+    assert "HistoryOrderGetDouble(exportOrder,ORDER_TP)" in ea
+    assert "plannedTargetPrice=entryTarget" in ea
+    assert '"planned_target_price"' in exporter
+    assert "m_rows[count].planned_target_price=resolvedPlannedTargetPrice" in exporter
+    assert "plannedTargetPrice>0.0 && m_attributions[index].planned_target_price>0.0" in exporter

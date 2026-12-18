@@ -28,7 +28,11 @@ jobs:
           PYTHONPATH: backend/source
         run: |
           python -m pip install pytest
-          python -m pytest backend/source/tools/tests/test_position_ledger_metrics.py backend/source/tools/tests/test_tester_deal_export_contract.py backend/source/tools/tests/test_ea_deal_accounting_contract.py backend/source/tools/tests/test_strategytune_position_ledger.py backend/source/tools/tests/test_cost_stress_monte_carlo.py backend/source/tools/tests/test_compare_mt5_variant_runs.py backend/source/tools/tests/test_compare_mt5_continuation_runs.py backend/source/tools/tests/test_reconcile_mt5_cashflows.py -q
+          python -m pytest backend/source/tools/tests/test_position_ledger_metrics.py backend/source/tools/tests/test_tester_deal_export_contract.py backend/source/tools/tests/test_ea_deal_accounting_contract.py backend/source/tools/tests/test_strategytune_position_ledger.py backend/source/tools/tests/test_cost_stress_monte_carlo.py backend/source/tools/tests/test_compare_mt5_variant_runs.py backend/source/tools/tests/test_compare_mt5_continuation_runs.py backend/source/tools/tests/test_reconcile_mt5_cashflows.py backend/source/tools/tests/test_native_tester_attribution.py backend/source/tools/tests/test_session_filter_tester_utc.py -q
+      - name: Lint native tester attribution diagnostics
+        run: |
+          python -m pip install ruff
+          ruff check backend/source/tools/analyze_native_tester_attribution.py backend/source/tools/tests/test_native_tester_attribution.py backend/source/tools/tests/test_session_filter_tester_utc.py backend/source/tools/tests/test_tester_deal_export_contract.py
       - name: Test continuation guardrails and durable execution recovery
         env:
           PYTHONPATH: backend/source
