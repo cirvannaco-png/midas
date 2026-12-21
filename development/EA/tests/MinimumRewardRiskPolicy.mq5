@@ -5,7 +5,7 @@
 int failures=0;
 void AssertTrue(bool condition,string name)
   {
-   if(!condition) { PrintFormat("FAIL: %s",name); failures++; }
+   if(!condition) { PrintFormat("FAIL: %s",name); int h=FileOpen("MinimumRewardRiskPolicy-failures.txt",FILE_READ|FILE_WRITE|FILE_TXT|FILE_ANSI); if(h==INVALID_HANDLE) h=FileOpen("MinimumRewardRiskPolicy-failures.txt",FILE_WRITE|FILE_TXT|FILE_ANSI); if(h!=INVALID_HANDLE) { FileSeek(h,0,SEEK_END); FileWrite(h,name); FileClose(h); } failures++; }
    else PrintFormat("PASS: %s",name);
   }
 
