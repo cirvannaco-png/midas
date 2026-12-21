@@ -496,7 +496,7 @@
       },
       {
         "path": "development/EA/MedisTouch_v2.8.source.mq5",
-        "git_blob_sha": "45c005c5b915ecbffc795b62f3dddf33d366f721",
+        "git_blob_sha": "35e04935bacab8cad012d7bcffb141914646d926",
         "size_bytes": 120186
       },
       {
@@ -986,7 +986,7 @@
       },
       {
         "path": "development/EA/tests/MinimumRewardRiskPolicy.mq5",
-        "git_blob_sha": "21666920293795a9f693fb1f1f2a2374a3bb232d",
+        "git_blob_sha": "a08c82c94c922322cf1de4cdc1eeb468d507b037",
         "size_bytes": 3277
       },
       {
