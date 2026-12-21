@@ -497,7 +497,7 @@
       {
         "path": "development/EA/MedisTouch_v2.8.source.mq5",
         "git_blob_sha": "35e04935bacab8cad012d7bcffb141914646d926",
-        "size_bytes": 120186
+        "size_bytes": 120185
       },
       {
         "path": "development/EA/includes/Analysis/Scoring.mqh",
