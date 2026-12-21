@@ -58,7 +58,9 @@ if (-not (Test-Path $terminal)) { throw "terminal64.exe was not found beside Met
 
 foreach ($name in $runtimeTests) {
   $resultFile = Join-Path $filesRoot ($name + "-tests.txt")
+  $debugFile = Join-Path $filesRoot ($name + "-failures.txt")
   if (Test-Path $resultFile) { Remove-Item $resultFile -Force }
+  if (Test-Path $debugFile) { Remove-Item $debugFile -Force }
 
   $config = Join-Path $env:RUNNER_TEMP ($name + "-test.ini")
   $ini = @"
@@ -81,6 +83,7 @@ ShutdownTerminal=Yes
     throw "$name did not write its result file; the script may not have started or may have failed before assertions."
   }
   $result = Get-Content -LiteralPath $resultFile -Raw
+  if (Test-Path $debugFile) { Copy-Item $debugFile ("artifacts/" + $name + "-failures.txt") -Force }
   if ($result -notmatch "failures=0") { throw "$name runtime assertions failed: $result" }
   if ($proc.ExitCode -ne 0) { throw "$name terminal process returned exit code $($proc.ExitCode)." }
 
