@@ -15766,7 +15766,7 @@ input double InpFVGMinSizeATR=0.1;
 input group "Liquidity"
 input double InpInternalLiqThresholdATR=0.2;
 input group "Risk (setup validation)"
-input double InpMinRiskReward=4.0
+input double InpMinRiskReward=4.0;
 input double InpMaxSLDistanceATR=1.5;
 input double InpSLBufferATR=0.25;
 input double InpMinStopSpreadMult=3.0;
