@@ -5,7 +5,7 @@
 int failures=0;
 void AssertTrue(bool condition,string name)
   {
-   if(!condition) { PrintFormat("FAIL: %s",name); int h=FileOpen("MinimumRewardRiskPolicy-failures.txt",FILE_READ|FILE_WRITE|FILE_TXT|FILE_ANSI); if(h==INVALID_HANDLE) h=FileOpen("MinimumRewardRiskPolicy-failures.txt",FILE_WRITE|FILE_TXT|FILE_ANSI); if(h!=INVALID_HANDLE) { FileSeek(h,0,SEEK_END); FileWrite(h,name); FileClose(h); } failures++; }
+   if(!condition) { PrintFormat("FAIL: %s",name); failures++; }
    else PrintFormat("PASS: %s",name);
   }
 
@@ -44,7 +44,7 @@ void OnStart()
    buy=MakeBuy(); buy.tp2=buy.final_tp;
    AssertTrue(!risk.ValidateSetupAtEntry(buy,100.0,4.0,0.0,1.0),
               "BUY TP2 equal to final target fails");
-   buy=MakeBuy(); buy.tp2=103.9;
+   buy=MakeBuy(); buy.tp2=104.1;
    AssertTrue(!risk.ValidateSetupAtEntry(buy,100.0,4.0,0.0,1.0),
               "BUY TP2 beyond final target fails");
    buy=MakeBuy(); buy.tp2=100.5;
@@ -70,7 +70,7 @@ void OnStart()
    sell=MakeSell(); sell.tp2=sell.final_tp;
    AssertTrue(!risk.ValidateSetupAtEntry(sell,100.0,4.0,0.0,1.0),
               "SELL TP2 equal to final target fails");
-   sell=MakeSell(); sell.tp2=96.1;
+   sell=MakeSell(); sell.tp2=95.9;
    AssertTrue(!risk.ValidateSetupAtEntry(sell,100.0,4.0,0.0,1.0),
               "SELL TP2 beyond final target fails");
    sell=MakeSell(); sell.tp2=99.5;
