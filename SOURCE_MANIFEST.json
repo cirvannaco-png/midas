@@ -484,8 +484,8 @@
   "note": "files[] is the immutable upstream baseline snapshot. current_source_snapshot pins the complete staged EA development tree used to generate the distributable root EA. The validator checks every staged file's exact Git blob SHA and ensures no unmanifested source file is present.",
   "current_source_snapshot": {
     "repository": "cirvannaco-png/midas",
-    "branch": "reconcile/3-8r-native-attribution-20261218",
-    "commit": "5e8a69252b222e6dc89658454f62c342c717fd3c",
+    "branch": "research/4-0r-minimum-final-target-20261221",
+    "commit": "95c59462baaa34bd153f2dd2247e4989284ea704",
     "root": "development/EA",
     "file_count": 106,
     "files": [
@@ -496,7 +496,7 @@
       },
       {
         "path": "development/EA/MedisTouch_v2.8.source.mq5",
-        "git_blob_sha": "45c005c5b915ecbffc795b62f3dddf33d366f721",
+        "git_blob_sha": "c38e4c3fb0b2baae9017044f011dbe816ca9e76f",
         "size_bytes": 120186
       },
       {
@@ -986,7 +986,7 @@
       },
       {
         "path": "development/EA/tests/MinimumRewardRiskPolicy.mq5",
-        "git_blob_sha": "21666920293795a9f693fb1f1f2a2374a3bb232d",
+        "git_blob_sha": "c2c857b31524fc306b5221e3758a2de71bbb8ada",
         "size_bytes": 3277
       },
       {

@@ -103,8 +103,8 @@ def main():
     for name,pattern in tester_export_checks.items():
         if not re.search(pattern,raw): fail.append("tester export regression: "+name)
     risk_reward_checks = {
-        "minimum planned final-target reward remains 3.8R": r'input\s+double\s+InpMinRiskReward\s*=\s*3\.8\s*;',
-        "manual final target remains 4.1R": r'input\s+double\s+InpManualRiskReward\s*=\s*4\.1\s*;',
+        "minimum planned final-target reward remains 4.0R": r'input\s+double\s+InpMinRiskReward\s*=\s*4\.0\s*;',
+        "manual final target remains 4.3R": r'input\s+double\s+InpManualRiskReward\s*=\s*4\.3\s*;',
         "final target, not TP1, determines minimum reward risk": r'double\s+tpDist\s*=\s*MathAbs\(setup\.final_tp-entry\)',
     }
     for name,pattern in risk_reward_checks.items():
