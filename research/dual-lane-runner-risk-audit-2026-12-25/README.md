@@ -29,6 +29,22 @@ The candidate's TP1/TP2/runner parameters in the StrategyTune proxy were 2.2R / 
 4. One later strict-lane month had adverse stop overshoots and clustered same-direction losses. A stop price is not a guaranteed fill price across quote gaps.
 5. The first positive holdout is no longer untouched. The subsequent July–September windows are also inspected and cannot be represented as pristine OOS.
 
+## Latest adaptive-regime experiment — rejected
+
+A separate StrategyTune research script, `dvhy2r16ofzokddxw5unfcnd` version 2, was tested on Gold M15 / IC Markets from 2026-05-01 through 2026-09-01 with USD 10,000 starting balance.
+
+- Run: `a17350c4-00c5-49e6-be9f-a1ac8b31c949`; completed successfully at the engine level.
+- 421 closed trade records; 241 wins; 180 losses; aggregate P&L -$290.95; final equity $9,708.02; maximum drawdown $334.86.
+- The 241/421 ratio is not a valid unique-position win rate: custom accounting was invalid, with a $183.47 discrepancy between custom captured closed P&L (-$107.48) and engine aggregate P&L (-$290.95), plus 16 unmatched close records.
+- The adaptive range/transition target of 1.5R also violates the main EA's planned-final-target >=4.0R requirement. This is a separate exit hypothesis, not an eligible 4R candidate.
+- Decision: reject this adaptive-regime candidate for the tested window. Preserve the original script and production EA unchanged.
+
+A matched-window baseline run using StrategyTune script `pba4hmcum9w0i62mnnxmjtbo` was attempted but refused because the daily compute meter had reached 652/600 seconds. No same-window baseline comparison is available. The quota resets at 2026-12-26 00:00 UTC.
+
+## LONA cross-check
+
+The saved LONA strategy “Midas Touch 2 — 4.0R Anti-Chase Entry Research” (`42ad8f6b-56f6-48e0-9654-103acf4ab5e5`) completed its source dry-run successfully with no error or stderr. This is source-execution validation only, not a performance backtest. The connected LONA Free account has 0 spendable credits and 0 free optimizations, so no LONA performance run was possible.
+
 ## Research hypotheses to test — in order
 
 ### A. Preserve the asymmetric payoff, control correlated exposure
@@ -44,6 +60,7 @@ The candidate's TP1/TP2/runner parameters in the StrategyTune proxy were 2.2R / 
 - Test the existing asymmetric runner exits only after entry attribution is stable.
 - Evaluate regime-conditioned exit selection against the same-entry baseline; select the exit policy before entry and never retrospectively switch it.
 - Keep the 4R fixed/protected candidate as a separate comparator, not as an assumed improvement.
+- Any future adaptive exit test for the primary Midas candidate must preserve immutable planned-final-target metadata at 4.0R or greater; vary partial protection/trailing, not the final target. Record realized R separately.
 
 ### C. Use chronological, preregistered evaluation
 
@@ -66,8 +83,8 @@ No promotion unless all are met:
 
 ## Tool availability at this checkpoint
 
-- StrategyTune research was already near its daily compute allowance in the current work session; no additional cloud run is launched in this checkpoint.
-- LONA Free account reports 0 spendable credits and 0 free optimization credits. Its source dry-run is not a performance backtest.
+- StrategyTune Free daily cloud compute is exhausted for 2026-12-25 (652/600 seconds reported); reset is 2026-12-26 00:00 UTC. No further compute-heavy StrategyTune runs should be attempted before reset.
+- LONA Free account reports 0 spendable credits and 0 free optimization credits. Its 4R source dry-run completed successfully, but this is not a performance backtest.
 - StrategyTune and LONA proxy results are not substitutes for the native MT5 tester.
 
 ## Reproducibility
@@ -80,5 +97,6 @@ Primary StrategyTune runs:
 - Second inspected holdout baseline: `db4160ad-f930-4d2c-ab7f-4a98df55b02d`
 - Second inspected holdout candidate: `6477849d-326a-49e1-b5fe-71c594abc220`
 - Strict-lane July–August asymmetric diagnostic: `093dfbc5-9f75-4910-8677-228b5cb3af2f`
+- Adaptive-regime rejection run: `a17350c4-00c5-49e6-be9f-a1ac8b31c949`
 
-This document records a research decision and validation plan only. It does not claim a production-ready strategy, 34%/39.8% as a stable win rate, or $160/month recurring profit.
+This document records a research decision and validation plan only. It does not claim a production-ready strategy, 34%/39.8% as a stable win rate, or recurring monthly profit.
