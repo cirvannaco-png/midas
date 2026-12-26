@@ -485,7 +485,7 @@
   "current_source_snapshot": {
     "repository": "cirvannaco-png/midas",
     "branch": "research/4-0r-minimum-final-target-20261221",
-    "commit": "f5c47c863c27912750734a58cf6559e1f8c96329",
+    "commit": "3775c66a60362b397ce9d4d0f9116f11b1966139",
     "root": "development/EA",
     "file_count": 106,
     "files": [
@@ -986,7 +986,7 @@
       },
       {
         "path": "development/EA/tests/MinimumRewardRiskPolicy.mq5",
-        "git_blob_sha": "5ff3d94497a10543ba4cc3543bd86cb8047a1c6c",
+        "git_blob_sha": "810274be27f42b8d7ccd1535e8867cf675c225a6",
         "size_bytes": 3277
       },
       {
