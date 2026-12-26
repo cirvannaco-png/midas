@@ -1,7 +1,7 @@
 // MedisTouch v2.8 self-contained single-file production build
 // Package version: 1.0.0-rc.1
 // Upstream baseline: cirvannaco-png/Midas-touch2-@3622ed5a434c36f0c05ab9c9863d17b6fd743e9a
-// Staged EA source snapshot: cirvannaco-png/midas@95c59462baaa34bd153f2dd2247e4989284ea704
+// Staged EA source snapshot: cirvannaco-png/midas@3775c66a60362b397ce9d4d0f9116f11b1966139
 // Modular source is preserved in MedisTouch_v2.8.source.mq5 and includes/.
 // Regenerate with: python scripts/build_single_file.py
 // Upload this one file to MQL5/Experts/; do not hand-edit it.
@@ -15766,7 +15766,7 @@ input double InpFVGMinSizeATR=0.1;
 input group "Liquidity"
 input double InpInternalLiqThresholdATR=0.2;
 input group "Risk (setup validation)"
-input double InpMinRiskReward=4.0;
+input double InpMinRiskReward=4.2;
 input double InpMaxSLDistanceATR=1.5;
 input double InpSLBufferATR=0.25;
 input double InpMinStopSpreadMult=3.0;
@@ -15989,7 +15989,7 @@ input bool InpEnableProgressiveDailyLossDeRisk=false; // Enable only after match
 input group "On-chart Trade Control"
 input bool InpShowTradeControlPanel=true;
 input double InpManualStopATR=1.25;          // ATR distance used by BUY/SELL buttons
-input double InpManualRiskReward=4.3;       // Final TP R multiple; keep at least 0.3R above InpMinRiskReward
+input double InpManualRiskReward=4.5;       // Final TP R multiple; keep at least 0.3R above InpMinRiskReward
 input bool InpUseCustomTradingSessions=false; // optional extra gate based on broker-server time
 input bool InpSession1Enabled=true;
 input string InpSession1Start="07:00";
@@ -17327,7 +17327,7 @@ void ManualMarketEntry(bool isBuy)
    setup.stop_loss=NormalizeDouble(stop,_Digits);
    setup.invalidation=NormalizeDouble(isBuy ? stop+buffer : stop-buffer,_Digits);
    double risk=MathAbs(entry-setup.stop_loss);
-   double tp1R=1.0; // Partial target; the final TP enforces the minimum 4.0R.
+   double tp1R=1.0; // Partial target; the final TP enforces the minimum 4.2R.
    double tp2R=2.0; // Second partial target remains below the final-target floor.
    setup.tp1=NormalizeDouble(isBuy ? entry+risk*tp1R : entry-risk*tp1R,_Digits);
    setup.tp2=NormalizeDouble(isBuy ? entry+risk*tp2R : entry-risk*tp2R,_Digits);
