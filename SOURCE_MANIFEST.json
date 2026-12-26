@@ -485,7 +485,7 @@
   "current_source_snapshot": {
     "repository": "cirvannaco-png/midas",
     "branch": "research/4-0r-minimum-final-target-20261221",
-    "commit": "95c59462baaa34bd153f2dd2247e4989284ea704",
+    "commit": "2189095aed33349f839d82f470ddae5e8c5df52d",
     "root": "development/EA",
     "file_count": 106,
     "files": [
@@ -496,7 +496,7 @@
       },
       {
         "path": "development/EA/MedisTouch_v2.8.source.mq5",
-        "git_blob_sha": "c38e4c3fb0b2baae9017044f011dbe816ca9e76f",
+        "git_blob_sha": "1e0351d37935b14358b4ec4aa580ce16c8f6c931",
         "size_bytes": 120186
       },
       {
@@ -986,7 +986,7 @@
       },
       {
         "path": "development/EA/tests/MinimumRewardRiskPolicy.mq5",
-        "git_blob_sha": "c2c857b31524fc306b5221e3758a2de71bbb8ada",
+        "git_blob_sha": "fcd18d331ef71c7523929affe14a96cba322f178",
         "size_bytes": 3277
       },
       {
