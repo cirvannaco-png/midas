@@ -75,3 +75,17 @@ For a transparent supplementary estimate, realized price-normalized R above is e
 6. Freeze parameters before chronological out-of-sample evaluation; then complete demo execution and broker-statement reconciliation.
 
 **Disposition: research-only. The 87% unique-position win-rate objective at non-decreasing trade frequency is not demonstrated. The 4.0R fixed-target candidate did not outperform the 3.8R baseline on this window. No live deployment or main-branch promotion.**
+
+
+## 4.2R planned-target follow-up — 2026-12-26
+
+A matched StrategyTune proxy test changed only the configured fixed final target from 4.0R to 4.2R, keeping the same entry logic, 162-position sample, BUY/SELL enablement, and 0.20R break-even trigger / +0.15R lock:
+
+| Planned final target | Positions | Wins / losses | Win rate | Simulated P&L | Max drawdown |
+|---|---:|---:|---:|---:|---:|
+| 4.0R | 162 | 134 / 28 | 82.72% | +$113.97 | $53.59 |
+| 4.2R | 162 | 134 / 28 | 82.72% | +$117.47 | $53.59 |
+
+The 4.2R setting adds $3.50 simulated P&L in this sample without changing position count or win/loss distribution. This is a small proxy improvement, not evidence of statistical significance, native MT5 parity, cost-complete net expectancy, or the 87% win-rate objective. The underlying StrategyTune model does not fully account for commission, swap, and slippage. Do not promote based on this result alone.
+
+The native implementation candidate raises `InpMinRiskReward` to 4.2R and the manual panel default to 4.5R, retaining the 0.3R manual buffer. BUY and SELL policy assertions are updated symmetrically. The 4.0R ATR extension/chase cap is unrelated and remains unchanged.
