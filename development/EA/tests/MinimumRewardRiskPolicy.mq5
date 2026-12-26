@@ -21,7 +21,7 @@ TradeSetup MakeSell()
   {
    TradeSetup s; ZeroMemory(s);
    s.active=true; s.type=ORDER_TYPE_SELL;
-   s.stop_loss=101.0; s.tp1=99.0; s.tp2=97.5; s.final_tp=96.0;
+   s.stop_loss=101.0; s.tp1=99.0; s.tp2=97.5; s.final_tp=95.8;
    return s;
   }
 
