@@ -38,13 +38,13 @@ void OnStart()
    buy=MakeBuy(); buy.tp1=buy.final_tp;
    AssertTrue(!risk.ValidateSetupAtEntry(buy,100.0,4.2,0.0,1.0),
               "BUY TP1 equal to final target fails");
-   buy=MakeBuy(); buy.tp1=103.9;
+   buy=MakeBuy(); buy.tp1=104.3;
    AssertTrue(!risk.ValidateSetupAtEntry(buy,100.0,4.2,0.0,1.0),
               "BUY TP1 beyond final target fails");
    buy=MakeBuy(); buy.tp2=buy.final_tp;
    AssertTrue(!risk.ValidateSetupAtEntry(buy,100.0,4.2,0.0,1.0),
               "BUY TP2 equal to final target fails");
-   buy=MakeBuy(); buy.tp2=104.1;
+   buy=MakeBuy(); buy.tp2=104.3;
    AssertTrue(!risk.ValidateSetupAtEntry(buy,100.0,4.2,0.0,1.0),
               "BUY TP2 beyond final target fails");
    buy=MakeBuy(); buy.tp2=100.5;
@@ -64,13 +64,13 @@ void OnStart()
    sell=MakeSell(); sell.tp1=sell.final_tp;
    AssertTrue(!risk.ValidateSetupAtEntry(sell,100.0,4.2,0.0,1.0),
               "SELL TP1 equal to final target fails");
-   sell=MakeSell(); sell.tp1=96.1;
+   sell=MakeSell(); sell.tp1=95.7;
    AssertTrue(!risk.ValidateSetupAtEntry(sell,100.0,4.2,0.0,1.0),
               "SELL TP1 beyond final target fails");
    sell=MakeSell(); sell.tp2=sell.final_tp;
    AssertTrue(!risk.ValidateSetupAtEntry(sell,100.0,4.2,0.0,1.0),
               "SELL TP2 equal to final target fails");
-   sell=MakeSell(); sell.tp2=95.9;
+   sell=MakeSell(); sell.tp2=95.7;
    AssertTrue(!risk.ValidateSetupAtEntry(sell,100.0,4.2,0.0,1.0),
               "SELL TP2 beyond final target fails");
    sell=MakeSell(); sell.tp2=99.5;
