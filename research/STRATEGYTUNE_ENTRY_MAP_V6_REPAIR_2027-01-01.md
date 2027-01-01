@@ -1,28 +1,26 @@
-# StrategyTune Entry-Map v6 Repair and Validation — 2027-01-01
+# StrategyTune Entry-Map v7 Repair and Validation — 2027-01-01
 
 ## Scope
 
-Repair the StrategyTune Midas research export and make the repository reconciler understand the v6 entry-map schema. This is a research-pipeline correction, not an EA execution or strategy-parameter promotion.
+Repair the StrategyTune Midas research export and make the repository reconciler understand the current compact v7 schema while retaining v1 and v6 compatibility. This is a research-pipeline correction, not an EA execution or strategy-parameter promotion.
 
 ## Root cause
 
-The StrategyTune script generated compact entry-attribution chunks but its export loop was empty. As a result, the run summary could report entry records while omitting the `entryMap0...` custom-stat fields required by the independent reconciler.
+The StrategyTune script generated compact entry-attribution chunks but its export loop was empty. As a result, run summaries could report entry records while omitting the `entryMap0...` custom-stat fields required by the independent reconciler.
 
-The v6 schema also differs from the repository's original v1 parser:
-- v6 records carry the StrategyTune lot ID / session `openingFillId`.
-- Entry timestamps are UTC seconds, while saved session rows expose milliseconds.
-- The v6 risk field is the requested balance-risk budget, not a broker-calculated realized stop-risk amount.
+A second design issue emerged during the repair: the original v6 records carried 14 fields, which generated too many custom-stat chunks for longer periods and risked exhausting StrategyTune's 100-key custom-stat budget.
 
 ## Repair
 
-- StrategyTune research script `Midas 4.2R OOS MFE Attribution Research` saved and compiled as version 4.
+- StrategyTune research script `Midas 4.2R OOS MFE Attribution Research` saved and compiled as version 6.
 - Export every map chunk through `ctx.stats.custom.set("entryMap" + i, mapChunks[i])`.
 - Export chunk count, overflow state, session-row authority, and integrity state.
-- Include the requested balance-risk budget in each v6 record and validate entry-price precision independently.
-- Extend `strategytune_position_ledger.py` to parse both v1 and v6 records.
-- For v6, join by exact `openingFillId`/lot ID and independently verify side, UTC-second timestamp, and entry price. No timestamp/price fallback is permitted for v6.
+- Compact the v7 entry record to seven fields: lot ID / openingFillId, UTC-second timestamp, side, native-precision entry price, requested balance-risk budget, strategy family, and regime.
+- Cap map chunks at 65 so the export stays within StrategyTune's 100 custom-stat-key limit, including the other diagnostics.
+- Extend `strategytune_position_ledger.py` to parse v1, v6, and v7 schemas.
+- For v6/v7, join by exact lot ID / session `openingFillId` and independently verify side, UTC-second timestamp, and entry price. No timestamp/price fallback is permitted for those versions.
 - Fail closed on missing chunks, overflow, malformed records, duplicate lot IDs, invalid integrity flag, or identity mismatch.
-- Label v6 R-multiples as a requested balance-risk-budget proxy, not broker-calculated realized stop risk.
+- Label v6/v7 R-multiples as requested balance-risk-budget proxies, not broker-calculated realized stop risk.
 
 ## Fresh StrategyTune validation
 
@@ -44,12 +42,13 @@ The v6 schema also differs from the repository's original v1 parser:
 
 ### Attribution integrity
 
-- `entryMapIntegrityValid=true`.
-- 55 records exported and 55 saved session rows returned.
+- `entryMapVersion=7` and `entryMapIntegrityValid=true`.
+- 55 records exported in 9 chunks and 55 saved session rows returned.
 - 55 unique lot IDs; 0 unmatched or identity-mismatched rows.
 - Saved session rows reported `hasMore=false`.
 - Sum of closed-row P&L: USD 18.87; StrategyTune engine P&L: USD 18.87.
 - Closed-row count: 55; engine closed-row count: 55.
+- No map overflow; all 55 records fit within the custom-stat budget.
 
 ### 4.2R interpretation
 
@@ -60,7 +59,7 @@ The run's 83.64% win rate is below the 87% ambition. Its profit factor of 1.195 
 ## Limitations and release gates
 
 - StrategyTune does not model commissions, swaps, or slippage. The reported P&L and PF are platform proxies, not net live-trading results.
-- The v6 R-multiple denominator is the strategy's requested balance-risk budget; it is not a broker-side realized risk calculation.
+- The v6/v7 R-multiple denominator is the strategy's requested balance-risk budget; it is not a broker-side realized risk calculation.
 - This one-month diagnostic does not establish chronological out-of-sample robustness and must not be used to promote parameters.
 - No native MT5 Strategy Tester run or live/demo execution approval is claimed.
 - LONA currently reports zero available credits, so no new LONA backtest/optimization was possible.
@@ -71,4 +70,4 @@ The run's 83.64% win rate is below the 87% ambition. Its profit factor of 1.195 
 - Fresh run emits all map chunks and sets the integrity flag true.
 - Independent saved-session reconciliation matches every position by lot identity.
 - P&L and closed-row counts reconcile to StrategyTune engine totals.
-- Regression tests cover v1 compatibility, v6 exact-ID joins, partial exits, open positions, mismatched identities, overflow, and false integrity.
+- Regression tests cover v1 compatibility, v6/v7 exact-ID joins, partial exits, open positions, mismatched identities, overflow, and false integrity.
