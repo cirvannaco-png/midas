@@ -56,6 +56,22 @@ The 96-bar exit-independent excursion observer recorded 12 of 52 completed entri
 
 The run's 83.64% win rate is below the 87% ambition. Its profit factor of 1.195 and payoff ratio of 0.234 show why win rate alone is inadequate: average losses were materially larger than average wins.
 
+## Six-month H1 reconciliation
+
+The same v7 script was run over 2026-01-01 through 2026-06-30 UTC.
+
+- 318 entry records exported in 52 chunks; `entryMapIntegrityValid=true`; no overflow.
+- 318 unique lot IDs matched 318 saved session rows by exact identity; zero mismatches.
+- `hasMore=false`; 318 closed rows matched the engine's 318 closed-row count.
+- Saved-row P&L USD 36.88 exactly matched engine P&L USD 36.88.
+- 266 wins / 52 losses; 83.65% closed-row win rate; max drawdown USD 70.10.
+- Profit factor 1.079; average win USD 1.89; average loss -USD 8.96; payoff ratio 0.211.
+- The 96-bar observer recorded 64/313 completed entries reaching 4.2R MFE (20.45%), with five censored. This remains excursion telemetry, not realized payoff.
+
+## H2 attempt — explicitly incomplete
+
+The 2026-07-01 through 2026-12-28 run reached StrategyTune's 1,000 trade-operation cap and stopped early at 2026-12-21 12:45:00 UTC. It recorded 325 closed rows, one open position, and a partial-run P&L of -USD 79.06. These are not full-period H2 statistics and must not be compared as if the requested H2 range completed. The run returned an explicit incomplete-result warning; no full-H2 conclusion is claimed.
+
 ## Limitations and release gates
 
 - StrategyTune does not model commissions, swaps, or slippage. The reported P&L and PF are platform proxies, not net live-trading results.
