@@ -128,6 +128,8 @@ def test_v6_map_joins_by_exact_opening_lot_id_and_collapses_partial_closes():
     assert report["positions"]["completed_positions"] == 2
     assert report["positions"]["partial_exit_positions"] == 1
     assert report["by_family"]["singleSwing"]["mean_R"] == 0.56
+    assert report["entry_map_version"] == 6
+    assert "requested balance-risk budget proxy" in report["r_multiple_basis"]
 
 
 def test_v6_map_does_not_fall_back_to_ambiguous_timestamp_price_join():
