@@ -37,17 +37,17 @@ def _required(obj, key):
 
 def _entry_map(custom):
     version = custom.get("entryMapVersion")
-    if version not in {1, 6} or custom.get("sessionRowsAuthoritative") is not True:
+    if version not in {1, 6, 7} or custom.get("sessionRowsAuthoritative") is not True:
         raise LedgerError("unsupported entry map or session rows not declared authoritative")
     if custom.get("entryMapOverflow") is not False:
         raise LedgerError("entry map overflowed or overflow flag is missing")
-    if version == 6 and custom.get("entryMapIntegrityValid") is not True:
+    if version in {6, 7} and custom.get("entryMapIntegrityValid") is not True:
         raise LedgerError("version 6 entry-map integrity flag is not valid")
     try:
         expected, count = int(custom["entryMapRecords"]), int(custom["entryMapChunks"])
     except (KeyError, TypeError, ValueError) as exc:
         raise LedgerError("entry map counts are missing") from exc
-    max_chunks = 48 if version == 1 else 80
+    max_chunks = 48 if version == 1 else (80 if version == 6 else 65)
     if expected < 0 or not 0 <= count <= max_chunks:
         raise LedgerError("entry map counts outside supported bounds")
     records, identities = [], set()
@@ -62,7 +62,7 @@ def _entry_map(custom):
                     raise LedgerError(f"malformed entry-map record in chunk {i}")
                 ts, side, price, family, regime, quality, risk, spread, slope = fields
                 opening_id = None
-            else:
+            elif version == 6:
                 if len(fields) != 14:
                     raise LedgerError(f"malformed v6 entry-map record in chunk {i}")
                 opening_id, ts, side, price, risk, family, regime, quality, has_sweep, hour, spread, slope, _, _ = fields
@@ -76,6 +76,13 @@ def _entry_map(custom):
                     raise LedgerError(f"invalid entry hour in entryMap{i}") from exc
                 if hour_value < -1 or hour_value > 23:
                     raise LedgerError(f"entry hour outside supported bounds in entryMap{i}")
+            else:
+                if len(fields) != 7:
+                    raise LedgerError(f"malformed v7 entry-map record in chunk {i}")
+                opening_id, ts, side, price, risk, family, regime = fields
+                quality, spread, slope = "0", "0", "0"
+                if not opening_id.isdigit() or int(opening_id) <= 0:
+                    raise LedgerError(f"invalid openingFillId in entryMap{i}")
             try:
                 ts, family, regime = int(ts), int(family), int(regime)
             except ValueError as exc:
@@ -94,7 +101,7 @@ def _entry_map(custom):
                 raise LedgerError("entry map contains invalid price, risk or quality")
             if rec["spread_atr"] < 0 or rec["trend_slope_atr"] < 0:
                 raise LedgerError("entry map contains a negative ATR feature")
-            identity = rec["opening_id"] if version == 6 else (ts, side, round(rec["price"], 5))
+            identity = rec["opening_id"] if version in {6, 7} else (ts, side, round(rec["price"], 5))
             if identity in identities:
                 raise LedgerError(f"duplicate entry-map identity {identity}")
             identities.add(identity)
@@ -286,7 +293,7 @@ def build_report(payload):
         "closed_row_count_reconciled": count_ok, "engine_closed_trade_rows": engine_trades,
         "entry_map_version": custom.get("entryMapVersion"),
         "r_multiple_basis": ("requested balance-risk budget proxy; not broker-calculated realized stop risk"
-                             if custom.get("entryMapVersion") == 6 else "entry-map risk cash"),
+                             if custom.get("entryMapVersion") in {6, 7} else "entry-map risk cash"),
         "entry_map_records": len(records), "entry_map_matched": matched,
         "entry_map_unmatched": unmatched, "entry_map_ambiguous": ambiguous,
         "entry_map_overflow": custom.get("entryMapOverflow"),
