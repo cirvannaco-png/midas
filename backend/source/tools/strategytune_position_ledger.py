@@ -284,6 +284,9 @@ def build_report(payload):
         "closed_rows_pnl": round(row_pnl, 8), "engine_total_pnl": round(engine_pnl, 8),
         "pnl_reconciliation_delta": round(delta, 12), "pnl_reconciled": pnl_ok,
         "closed_row_count_reconciled": count_ok, "engine_closed_trade_rows": engine_trades,
+        "entry_map_version": custom.get("entryMapVersion"),
+        "r_multiple_basis": ("requested balance-risk budget proxy; not broker-calculated realized stop risk"
+                             if custom.get("entryMapVersion") == 6 else "entry-map risk cash"),
         "entry_map_records": len(records), "entry_map_matched": matched,
         "entry_map_unmatched": unmatched, "entry_map_ambiguous": ambiguous,
         "entry_map_overflow": custom.get("entryMapOverflow"),
