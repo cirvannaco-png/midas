@@ -178,7 +178,7 @@ def _join(positions, records):
                 continue
             consistent = (
                 record["side"] == position["side"]
-                and record["timestamp"] == position["open_time"]
+                and record["timestamp"] == position["open_time"] // 1000
                 and abs(record["price"] - position["open_price"]) <= PRICE_TOLERANCE
             )
             if consistent:
