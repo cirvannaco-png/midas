@@ -74,3 +74,80 @@ def test_duplicate_entry_identity_is_rejected():
     p["run"]["stats"]["customStats"]["entryMap0"] += ";" + ent()
     with pytest.raises(LedgerError,match="duplicate"):
         build_report(p)
+
+
+def ent_v6(lot_id=1, ts=1000, side="L", price=4000.0, risk_cash=25.0, family=1, regime=2):
+    return (
+        f"{lot_id}|{ts}|{side}|{price:.2f}|{risk_cash:.2f}|{family}|{regime}|"
+        "90.0|1|10|0.00|0.00|-1|-1"
+    )
+
+
+def bundle_v6(rows, maps, pnl, trades=None, integrity=True, overflow=False):
+    custom = {
+        "entryMapVersion": 6,
+        "entryMapRecords": len(maps),
+        "entryMapChunks": 1 if maps else 0,
+        "entryMapOverflow": overflow,
+        "entryMapIntegrityValid": integrity,
+        "sessionRowsAuthoritative": True,
+    }
+    if maps:
+        custom["entryMap0"] = ";".join(maps)
+    return {
+        "session": {
+            "ticker": "Gold", "currency": "USD", "trades": rows,
+            "returned": len(rows), "total": len(rows),
+            "totalUnfiltered": len(rows), "hasMore": False,
+        },
+        "run": {
+            "accountCurrency": "USD",
+            "record": {"startingBalance": 10000},
+            "stats": {
+                "stats": {"totalPnl": pnl, "trades": trades if trades is not None else len(rows)},
+                "customStats": custom,
+            },
+        },
+    }
+
+
+def test_v6_map_joins_by_exact_opening_lot_id_and_collapses_partial_closes():
+    rows = [
+        cls(1, 11, "Long", 4000, 8, 0.4),
+        cls(1, 12, "Long", 4000, 6, 0.6),
+        cls(2, 13, "Short", 4010, -4),
+    ]
+    report = build_report(bundle_v6(
+        rows,
+        [ent_v6(lot_id=1), ent_v6(lot_id=2, side="S", price=4010, family=2, regime=1)],
+        10,
+        3,
+    ))
+    assert report["ledger_valid"]
+    assert report["entry_map_matched"] == 2
+    assert report["positions"]["completed_positions"] == 2
+    assert report["positions"]["partial_exit_positions"] == 1
+    assert report["by_family"]["singleSwing"]["mean_R"] == 0.56
+
+
+def test_v6_map_does_not_fall_back_to_ambiguous_timestamp_price_join():
+    rows = [cls(1, 11, "Long", 4000, 5)]
+    report = build_report(bundle_v6(rows, [ent_v6(lot_id=99)], 5, 1))
+    assert not report["ledger_valid"]
+    assert report["entry_map_matched"] == 0
+    assert report["entry_map_unmatched"] == 2
+
+
+def test_v6_map_rejects_entry_identity_metadata_mismatch():
+    rows = [cls(1, 11, "Long", 4000, 5)]
+    report = build_report(bundle_v6(rows, [ent_v6(lot_id=1, ts=999)], 5, 1))
+    assert not report["ledger_valid"]
+    assert report["entry_map_matched"] == 0
+
+
+def test_v6_map_rejects_false_integrity_and_overflow():
+    rows = [cls(1, 11, "Long", 4000, 5)]
+    with pytest.raises(LedgerError, match="integrity"):
+        build_report(bundle_v6(rows, [ent_v6()], 5, 1, integrity=False))
+    with pytest.raises(LedgerError, match="overflow"):
+        build_report(bundle_v6(rows, [ent_v6()], 5, 1, overflow=True))
