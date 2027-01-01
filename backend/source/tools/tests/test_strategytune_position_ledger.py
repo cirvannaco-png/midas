@@ -153,3 +153,69 @@ def test_v6_map_rejects_false_integrity_and_overflow():
         build_report(bundle_v6(rows, [ent_v6()], 5, 1, integrity=False))
     with pytest.raises(LedgerError, match="overflow"):
         build_report(bundle_v6(rows, [ent_v6()], 5, 1, overflow=True))
+
+
+def ent_v7(lot_id=1, ts=1, side="L", price=4000.0, risk_cash=25.0, family=1, regime=2):
+    return f"{lot_id}|{ts}|{side}|{price:.2f}|{risk_cash:.2f}|{family}|{regime}"
+
+
+def bundle_v7(rows, maps, pnl, trades=None, integrity=True, overflow=False):
+    custom = {
+        "entryMapVersion": 7,
+        "entryMapRecords": len(maps),
+        "entryMapChunks": 1 if maps else 0,
+        "entryMapOverflow": overflow,
+        "entryMapIntegrityValid": integrity,
+        "sessionRowsAuthoritative": True,
+    }
+    if maps:
+        custom["entryMap0"] = ";".join(maps)
+    return {
+        "session": {
+            "ticker": "Gold", "currency": "USD", "trades": rows,
+            "returned": len(rows), "total": len(rows),
+            "totalUnfiltered": len(rows), "hasMore": False,
+        },
+        "run": {
+            "accountCurrency": "USD",
+            "record": {"startingBalance": 10000},
+            "stats": {
+                "stats": {"totalPnl": pnl, "trades": trades if trades is not None else len(rows)},
+                "customStats": custom,
+            },
+        },
+    }
+
+
+def test_v7_compact_map_joins_exact_lot_identity_and_labels_risk_proxy():
+    rows = [
+        cls(1, 11, "Long", 4000, 8, 0.4),
+        cls(1, 12, "Long", 4000, 6, 0.6),
+        cls(2, 13, "Short", 4010, -4),
+    ]
+    report = build_report(bundle_v7(
+        rows,
+        [ent_v7(lot_id=1), ent_v7(lot_id=2, side="S", price=4010, family=2, regime=1)],
+        10,
+        3,
+    ))
+    assert report["ledger_valid"]
+    assert report["entry_map_version"] == 7
+    assert report["entry_map_matched"] == 2
+    assert report["positions"]["completed_positions"] == 2
+    assert report["positions"]["partial_exit_positions"] == 1
+    assert "requested balance-risk budget proxy" in report["r_multiple_basis"]
+
+
+def test_v7_compact_map_fails_closed_on_duplicate_lot_ids():
+    rows = [cls(1, 11, "Long", 4000, 5)]
+    with pytest.raises(LedgerError, match="duplicate"):
+        build_report(bundle_v7(rows, [ent_v7(), ent_v7()], 5, 1))
+
+
+def test_v7_compact_map_rejects_false_integrity_or_overflow():
+    rows = [cls(1, 11, "Long", 4000, 5)]
+    with pytest.raises(LedgerError, match="integrity"):
+        build_report(bundle_v7(rows, [ent_v7()], 5, 1, integrity=False))
+    with pytest.raises(LedgerError, match="overflow"):
+        build_report(bundle_v7(rows, [ent_v7()], 5, 1, overflow=True))
