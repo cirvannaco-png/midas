@@ -76,7 +76,7 @@ def test_duplicate_entry_identity_is_rejected():
         build_report(p)
 
 
-def ent_v6(lot_id=1, ts=1000, side="L", price=4000.0, risk_cash=25.0, family=1, regime=2):
+def ent_v6(lot_id=1, ts=1, side="L", price=4000.0, risk_cash=25.0, family=1, regime=2):
     return (
         f"{lot_id}|{ts}|{side}|{price:.2f}|{risk_cash:.2f}|{family}|{regime}|"
         "90.0|1|10|0.00|0.00|-1|-1"
@@ -140,7 +140,7 @@ def test_v6_map_does_not_fall_back_to_ambiguous_timestamp_price_join():
 
 def test_v6_map_rejects_entry_identity_metadata_mismatch():
     rows = [cls(1, 11, "Long", 4000, 5)]
-    report = build_report(bundle_v6(rows, [ent_v6(lot_id=1, ts=999)], 5, 1))
+    report = build_report(bundle_v6(rows, [ent_v6(lot_id=1, ts=2)], 5, 1))
     assert not report["ledger_valid"]
     assert report["entry_map_matched"] == 0
 
