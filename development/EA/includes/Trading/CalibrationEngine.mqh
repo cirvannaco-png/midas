@@ -14,13 +14,12 @@
 // the sample survives restarts.
 //
 // HONEST LIMITATIONS — read before trusting the numbers this produces:
-//  1. This does NOT change trading behavior on its own. Nothing in the
-//     EA gates on calibrated probability yet — it is purely an
-//     observability layer that answers "is an 80 actually an 80?" You
-//     have to look at the numbers and decide what to do with them (e.g.
-//     discover 90+ underperforms 80-89 and investigate why, per review
-//     item #9). Wiring a live gate off this is a deliberate next step,
-//     not something this file does implicitly.
+//  1. The MultiTradeEngine consumes this empirical bucket rate as an
+//     eligibility signal, but sample count alone is NOT independent OOS
+//     validation. The EA therefore keeps multi-leg sizing disabled unless
+//     InpMultiTradeOOSCalibrationValidated is explicitly confirmed after a
+//     chronological holdout review. Single-leg entry routing is unaffected.
+//     Never treat this in-sample historical win rate as a validated probability.
 //  2. Sample sizes below MIN_SAMPLE (default 30) per bucket are reported
 //     but flagged low-confidence — with a live strategy this realistically
 //     means MONTHS of forward/backtest data before any bucket's number
