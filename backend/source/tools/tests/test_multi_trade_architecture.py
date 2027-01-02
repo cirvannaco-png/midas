@@ -90,3 +90,12 @@ def test_multi_trade_capacity_supports_three_symbol_positions():
     t = EA.read_text()
     assert "input int InpMaxOpenTrades=3;" in t
     assert "input int InpMaxPositionsPerSymbol=3;" in t
+
+
+def test_multi_trade_requires_explicit_chronological_oos_validation():
+    ea = EA.read_text()
+    calibration = (ROOT / "EA" / "includes" / "Trading" / "CalibrationEngine.mqh").read_text()
+    assert "InpMultiTradeOOSCalibrationValidated=false" in ea
+    assert "g_multiTrade.Init(InpEnableMultiTrade && InpMultiTradeOOSCalibrationValidated," in ea
+    assert "single-leg entries remain available" in ea
+    assert "sample count alone is NOT independent OOS" in calibration
